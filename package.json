@@ -1,0 +1,17 @@
+{
+  "name": "football-teams",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A single-file site of football team statistics: 300 clubs and 433 national teams, ranked by trophies, league titles, squad value and more, with a card for every team.",
+  "license": "MIT",
+  "scripts": {
+    "fetch:wiki": "node tools/fetch-teams.js data/src wiki",
+    "fetch:tm": "node tools/fetch-tm-teams.js data/src club,men",
+    "data": "node tools/build-teams.js data/src",
+    "build": "node tools/build.js",
+    "test": "node tools/smoke-test.js"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.2"
+  }
+}

@@ -1,0 +1,45 @@
+// Hand-checked facts for the best-known teams, keyed by Wikipedia article title.
+// The articles state some records only in passing sentences that no parser should be
+// trusted with, so the club/national records, greatest players, main rivalries and
+// biggest wins for these teams are written down here from the same articles (and the
+// linked records-and-statistics articles they point to).
+//   greatest:  players widely regarded as the team's greats, best first
+//   recApps / recGoals: the record appearance-maker / goalscorer with the total
+//   rivals:    the main opponent team names, best first (notes optional)
+//   bigWin / bigLoss: {gf, ga, opp, year, text}
+module.exports = {
+  'Real Madrid CF': {
+    greatest: ['Cristiano Ronaldo', 'Raúl', 'Alfredo Di Stéfano', 'Zinédine Zidane', 'Ferenc Puskás', 'Sergio Ramos', 'Iker Casillas', 'Karim Benzema'],
+    recApps: { n: 'Raúl', v: 741 }, recGoals: { n: 'Cristiano Ronaldo', v: 450 },
+    appsTop: [{ n: 'Raúl', v: 741 }, { n: 'Iker Casillas', v: 725 }, { n: 'Manolo Sanchís', v: 710 }, { n: 'Sergio Ramos', v: 671 }, { n: 'Karim Benzema', v: 648 }],
+    goalsTop: [{ n: 'Cristiano Ronaldo', v: 450 }, { n: 'Karim Benzema', v: 354 }, { n: 'Raúl', v: 323 }, { n: 'Alfredo Di Stéfano', v: 308 }, { n: 'Santillana', v: 290 }],
+    rivals: [{ n: 'FC Barcelona', note: 'El Clásico' }, { n: 'Atlético Madrid', note: 'El Derbi Madrileño' }]
+  },
+  'FC Barcelona': {
+    greatest: ['Lionel Messi', 'Xavi Hernández', 'Andrés Iniesta', 'Johan Cruyff', 'Carles Puyol', 'Sergio Busquets', 'Ronaldinho', 'Gerard Piqué'],
+    recApps: { n: 'Lionel Messi', v: 778 }, recGoals: { n: 'Lionel Messi', v: 672 },
+    appsTop: [{ n: 'Lionel Messi', v: 778 }, { n: 'Xavi Hernández', v: 767 }, { n: 'Sergio Busquets', v: 722 }, { n: 'Andrés Iniesta', v: 674 }, { n: 'Gerard Piqué', v: 616 }],
+    goalsTop: [{ n: 'Lionel Messi', v: 672 }, { n: 'César Rodríguez', v: 232 }, { n: 'Luis Suárez', v: 198 }, { n: 'László Kubala', v: 194 }, { n: 'Samuel Eto\u2019o', v: 130 }],
+    rivals: [{ n: 'Real Madrid CF', note: 'El Clásico' }, { n: 'RCD Espanyol', note: 'El Derbi Barceloní' }]
+  },
+  'AS Roma': {
+    league: 'Serie A',
+    recApps: { n: 'Francesco Totti', v: 786 }, recGoals: { n: 'Francesco Totti', v: 307 }
+  },
+  'Inter Milan': { league: 'Serie A' },
+  'Galatasaray S.K. (football)': { league: 'Süper Lig' },
+  // Australia's real rivals are New Zealand (Trans-Tasman), Japan and South Korea.
+  // Uruguay and Brazil are mentioned in the article only as past World Cup/qualifier
+  // opponents; a club (Rangers) and a supporters' link also crept into its rivals list.
+  "Australia men's national soccer team": {
+    rivals: [{ n: 'New Zealand', note: 'Trans-Tasman' }, { n: 'Japan' }, { n: 'Korea Republic' }]
+  },
+  // Hand-checked from the club's records article / official site: Barreto is the all-time
+  // top scorer (228). The "Notable players" section lists the 1911 shield team in prose,
+  // which the parser mis-read as competitions ("IFA Shield", "Pyramid", ...).
+  'Mohun Bagan Super Giant': {
+    greatest: ['Jose Ramirez Barreto', 'Chuni Goswami', 'Sailen Manna', 'Bhaichung Bhutia', 'Mohammed Salim', 'P. K. Banerjee', 'Tulsidas Balaram', 'Syed Nayeemuddin', 'Shibdas Bhaduri', 'Sudhir Kumar Chatterjee'],
+    recGoals: { n: 'Jose Ramirez Barreto', v: 228 },
+    rivals: [{ n: 'East Bengal FC', note: 'Kolkata Derby' }]
+  }
+};
