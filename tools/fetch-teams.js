@@ -127,6 +127,86 @@ async function fetchWiki(dir, only) {
     await sleep(600);
   }
 
+  // Expand transcluded club squad templates ({{Audax Italiano squad|format=table}}): the
+  // squad list lives on the template page as {{Fs2 player}} blocks, which the article
+  // wikitext alone does not contain. Fetch those templates and inline the list as
+  // {{Fs player}} blocks so tools/build-teams.js can read the squad.
+  {
+    const tplAt = (text, start) => {
+      let depth = 0;
+      for (let i = start; i < text.length - 1; i++) {
+        if (text[i] === '{' && text[i + 1] === '{') { depth++; i++; }
+        else if (text[i] === '}' && text[i + 1] === '}') { depth--; i++; if (!depth) return text.slice(start, i + 1); }
+      }
+      return text.slice(start);
+    };
+    const splitTop = str => {
+      const parts = []; let cur = '', td = 0, ld = 0;
+      for (let i = 0; i < str.length; i++) {
+        const c = str[i], d = str[i + 1];
+        if (c === '{' && d === '{') { td++; cur += c + d; i++; }
+        else if (c === '}' && d === '}') { td--; cur += c + d; i++; }
+        else if (c === '[' && d === '[') { ld++; cur += c + d; i++; }
+        else if (c === ']' && d === ']') { ld--; cur += c + d; i++; }
+        else if (c === '|' && td === 0 && ld === 0) { parts.push(cur); cur = ''; }
+        else cur += c;
+      }
+      parts.push(cur);
+      return parts;
+    };
+    const useRe = /\{\{\s*([A-Za-zÀ-ÿ'’0-9 -]+ squad)\s*(?:\|[^{}]*?)?\}\}/gi;
+    const wanted = new Set();
+    for (const j of list) {
+      if (j.kind !== 'club') continue;
+      const f = fetched[j.title];
+      if (!f || f.missing || !f.wikitext) continue;
+      let m; useRe.lastIndex = 0;
+      while ((m = useRe.exec(f.wikitext))) wanted.add(m[1].trim());
+    }
+    const tplText = {};
+    for (const part of chunks([...wanted], 40)) {
+      try {
+        const j = await api({ action: 'query', prop: 'revisions', rvprop: 'content', rvslots: 'main', redirects: 1, format: 'json', formatversion: 2, titles: part.map(n => 'Template:' + n).join('|') });
+        const norm = {}, redir = {};
+        (j.query.normalized || []).forEach(n => { norm[n.to] = n.from; });
+        (j.query.redirects || []).forEach(r => { redir[r.to] = r.from; });
+        j.query.pages.forEach(pg => {
+          const asked = redir[pg.title] ? redir[pg.title] : norm[pg.title] ? norm[pg.title] : pg.title;
+          const key = asked.replace(/^Template:/i, '');
+          if (wanted.has(key)) tplText[key] = pg && !pg.missing && pg.revisions ? pg.revisions[0].slots.main.content : null;
+        });
+      } catch (e) { part.forEach(n => { tplText[n] = null; }); }
+      await sleep(700);
+    }
+    for (const j of list) {
+      if (j.kind !== 'club') continue;
+      const f = fetched[j.title];
+      if (!f || f.missing || !f.wikitext) continue;
+      useRe.lastIndex = 0;
+      f.wikitext = f.wikitext.replace(useRe, (m, name) => {
+        const tpl = tplText[name.trim()];
+        if (!tpl) return m;
+        const blocks = [];
+        const re2 = /\{\{\s*Fs2 player\b/gi; let mm;
+        while ((mm = re2.exec(tpl))) {
+          const t = tplAt(tpl, mm.index);
+          re2.lastIndex = mm.index + t.length;
+          const fields = {};
+          const inner = t.slice(t.indexOf('|') + 1, t.endsWith('}}') ? t.length - 2 : t.length);
+          splitTop(inner).forEach(part => { const kv = /^\s*([\w-]+)\s*=\s*([\s\S]*)$/.exec(part); if (kv) fields[kv[1].toLowerCase()] = kv[2].trim(); });
+          const nm = ((fields.first || '') + ' ' + (fields.last || '')).replace(/\s+/g, ' ').trim();
+          if (!nm) continue;
+          const keep = ['no', 'nat', 'pos'].filter(k => fields[k]).map(k => k + '=' + fields[k]);
+          keep.push('name=' + nm);
+          if (fields.other) keep.push('other=' + fields.other);
+          blocks.push('{{Fs player|' + keep.join('|') + '}}');
+        }
+        return blocks.length ? '{{Fs start}}\n' + blocks.join('\n') + '\n{{Fs mid}}\n{{Fs end}}' : m;
+      });
+    }
+    if (wanted.size) console.log('expanded squad templates: ' + [...wanted].join(', '));
+  }
+
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, 'wiki.json');
   const pages = {};

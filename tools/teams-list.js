@@ -121,7 +121,60 @@ const CLUBS = [
   ['Gor Mahia F.C.', 'Kenya'], ['Simba S.C.', 'Tanzania'], ['Young Africans S.C.', 'Tanzania'],
   ['TP Mazembe', 'DR Congo'], ['ASEC Mimosas', 'Ivory Coast'],
   ['Petro Atlético', 'Angola'], ['ZESCO United F.C.', 'Zambia'],
-  ['Al-Hilal Club (Omdurman)', 'Sudan'], ['Al-Merrikh SC', 'Sudan'], ['Gold Coast United FC', 'Australia']
+  ['Al-Hilal Club (Omdurman)', 'Sudan'], ['Al-Merrikh SC', 'Sudan'], ['Gold Coast United FC', 'Australia'],
+  // More clubs from the major leagues (added Dec 2026): the rest of each top flight, plus
+  // England's best-known Championship clubs.
+  // England
+  ['Burnley F.C.', 'England'], ['Blackburn Rovers F.C.', 'England'], ['Bolton Wanderers F.C.', 'England'],
+  ['Bristol City F.C.', 'England'], ['Charlton Athletic F.C.', 'England'], ['Coventry City F.C.', 'England'],
+  ['Derby County F.C.', 'England'], ['Hull City A.F.C.', 'England'], ['Middlesbrough F.C.', 'England'],
+  ['Norwich City F.C.', 'England'], ['Queens Park Rangers F.C.', 'England'], ['Sheffield Wednesday F.C.', 'England'],
+  ['Stoke City F.C.', 'England'], ['Swansea City A.F.C.', 'England'], ['Watford F.C.', 'England'],
+  // France (Ligue 1)
+  ['FC Nantes', 'France'], ['Toulouse FC', 'France'], ['RC Strasbourg Alsace', 'France'],
+  ['Stade Brestois 29', 'France'], ['AJ Auxerre', 'France'], ['Angers SCO', 'France'],
+  ['Le Havre AC', 'France'], ['FC Lorient', 'France'], ['FC Metz', 'France'], ['Paris FC', 'France'],
+  // Italy (Serie A, plus Sampdoria)
+  ['Cagliari Calcio', 'Italy'], ['Como 1907', 'Italy'], ['Hellas Verona FC', 'Italy'],
+  ['US Cremonese', 'Italy'], ['Parma Calcio 1913', 'Italy'], ['Pisa SC', 'Italy'],
+  ['US Sassuolo Calcio', 'Italy'], ['Udinese Calcio', 'Italy'], ['US Lecce', 'Italy'], ['UC Sampdoria', 'Italy'],
+  // Germany (Bundesliga)
+  ['FC Augsburg', 'Germany'], ['1. FC Heidenheim', 'Germany'], ['1. FC Köln', 'Germany'],
+  ['1. FSV Mainz 05', 'Germany'], ['FC St. Pauli', 'Germany'], ['TSG 1899 Hoffenheim', 'Germany'],
+  ['1. FC Union Berlin', 'Germany'], ['VfL Bochum', 'Germany'],
+  // Spain (La Liga, plus Deportivo La Coruña)
+  ['Deportivo Alavés', 'Spain'], ['Elche CF', 'Spain'], ['Getafe CF', 'Spain'],
+  ['Girona FC', 'Spain'], ['Levante UD', 'Spain'], ['RCD Mallorca', 'Spain'],
+  ['CA Osasuna', 'Spain'], ['Real Oviedo', 'Spain'], ['Rayo Vallecano', 'Spain'],
+  ['Deportivo de A Coruña', 'Spain'],
+  // Netherlands (Eredivisie)
+  ['FC Groningen', 'Netherlands'], ['SC Heerenveen', 'Netherlands'], ['Heracles Almelo', 'Netherlands'],
+  ['NAC Breda', 'Netherlands'], ['NEC Nijmegen', 'Netherlands'], ['PEC Zwolle', 'Netherlands'],
+  ['Sparta Rotterdam', 'Netherlands'], ['SC Telstar', 'Netherlands'], ['FC Volendam', 'Netherlands'],
+  ['Fortuna Sittard', 'Netherlands'], ['Go Ahead Eagles', 'Netherlands'], ['Excelsior Rotterdam', 'Netherlands'],
+  // Portugal (Primeira Liga)
+  ['F.C. Arouca', 'Portugal'], ['Casa Pia A.C.', 'Portugal'], ['G.D. Estoril Praia', 'Portugal'],
+  ['F.C. Famalicão', 'Portugal'], ['Gil Vicente F.C.', 'Portugal'], ['Moreirense F.C.', 'Portugal'],
+  ['C.D. Nacional', 'Portugal'], ['Rio Ave F.C.', 'Portugal'], ['C.D. Santa Clara', 'Portugal'],
+  // Russia (Premier League)
+  ['FC Dynamo Moscow', 'Russia'], ['FC Rostov', 'Russia'], ['FC Rubin Kazan', 'Russia'],
+  ['FC Akhmat Grozny', 'Russia'], ['PFC Krylia Sovetov Samara', 'Russia'], ['FC Baltika Kaliningrad', 'Russia'],
+  // Argentina (Liga Profesional)
+  ['Argentinos Juniors', 'Argentina'], ['Club Atlético Belgrano', 'Argentina'],
+  ['Club de Gimnasia y Esgrima La Plata', 'Argentina'], ['Club Atlético Huracán', 'Argentina'],
+  ['Club Atlético Lanús', 'Argentina'], ['Talleres de Córdoba', 'Argentina'],
+  ['Club Atlético Tigre', 'Argentina'], ['Club Atlético Banfield', 'Argentina'],
+  // Brazil (Série A)
+  ['Esporte Clube Bahia', 'Brazil'], ['Fortaleza Esporte Clube', 'Brazil'],
+  ['Red Bull Bragantino', 'Brazil'], ['Ceará Sporting Club', 'Brazil'],
+  ['Esporte Clube Juventude', 'Brazil'], ['Mirassol Futebol Clube', 'Brazil'], ['Sport Club do Recife', 'Brazil'],
+  // Chile (Primera División)
+  ['Audax Italiano', 'Chile'], ['Coquimbo Unido', 'Chile'], ['Everton de Viña del Mar', 'Chile'],
+  ['Huachipato FC', 'Chile'], ["O'Higgins F.C.", 'Chile'], ['Club Deportivo Palestino', 'Chile'],
+  ['Unión Española', 'Chile'], ['Ñublense', 'Chile'],
+  // Mexico (Liga MX)
+  ['Club León', 'Mexico'], ['C.F. Pachuca', 'Mexico'], ['Santos Laguna', 'Mexico'],
+  ['Atlas F.C.', 'Mexico'], ['Club Necaxa', 'Mexico'], ['Club Tijuana', 'Mexico'], ['Atlético San Luis', 'Mexico']
 ];
 
 module.exports = { CLUBS };

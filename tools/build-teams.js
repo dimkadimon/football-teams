@@ -89,7 +89,7 @@ function clean(s) {
     .replace(/<!--[\s\S]*?-->/g, '')
     .replace(/<onlyinclude>|<\/onlyinclude>/gi, ' ')
     .replace(/\{\{interlanguage link\|([^|{}]*)\|([^{}]*)\}\}/gi, (m, article, rest) => { const lt = /(?:^|\|)lt=([^|]*)/.exec(rest); return lt ? lt[1] : article; })
-    .replace(/\{\{ill\b\|([^{}|]*)\|([^{}|]*)(?:\|([^{}]*))?\}\}/gi, (m, a, second, third) => (third !== undefined ? second : /^[a-z]{2,3}(-[a-z]+)?$/i.test(second) ? a : second))
+    .replace(/\{\{ill\b\|([^{}|]*)\|([^{}|]*)(?:\|([^{}]*))?\}\}/gi, (m, a, second, third) => { if (/^wikidata$/i.test(second)) return a; if (/^lt=/i.test(second)) return second.slice(3).split('|')[0]; if (third !== undefined && /^[a-z]{2,3}(-[a-z]+)?$/i.test(second)) return third.split('|')[0]; return third !== undefined ? second : (/^[a-z]{2,3}(-[a-z]+)?$/i.test(second) ? a : second); })
     .replace(/\{\{(?:efn|sfn|cite|citation|efn-ua|efn-lr|NFT|MedalSport|MedalCountry|MedalCompetition|Medal|refn|ref label|Cref2?|note|r|gold1|silver2|bronze3|gold|silver|bronze)\b[^{}]*\}\}/gi, '')
     .replace(/\{\{sortname\s*\|([^{}|]+)\|([^{}|]+)(?:\|([^{}|]+))?\}\}/gi, (m, a, b, c) => (c || (a + ' ' + b)).trim())
     .replace(/\{\{sort\s*\|[^}|]+\|([^{}]+)\}\}/gi, '$1')
@@ -207,16 +207,91 @@ function infobox(text) {
   return best || { f: {}, kind: '?' };
 }
 const fld = (f, ...names) => { for (const n of names) if (f[n] != null && String(f[n]).trim() !== '') return f[n]; return null; };
-const tidyName = s => cleanFull(s).replace(/\s*\}\}\s*$/, '').replace(/\s*\([^)]*\)\s*$/, '').trim();
-const normKey = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const tidyName = s => { let t = cleanFull(s).replace(/"/g, '').replace(/\s*\}\}\s*$/, '').replace(/\s+/g, ' ').trim(); while (/\s*\([^)]*\)\s*$/.test(t)) t = t.replace(/\s*\([^)]*\)\s*$/, '').trim(); return t; };
+const normKey = s => String(s).toLowerCase().replace(/ł/g, 'l').replace(/ø/g, 'o').replace(/đ/g, 'd').replace(/ð/g, 'd').replace(/þ/g, 'th').replace(/æ/g, 'ae').replace(/œ/g, 'oe').replace(/ŋ/g, 'n').replace(/ı/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+
+// Person-name matching for merging player lists from different sources (Wikipedia tables vs
+// Football-Stars): "Sir Bobby Charlton" vs "Bobby Charlton", "Andi Herzog" vs "Andreas Herzog",
+// "Georgios Karagounis" vs "Giorgos Karagounis" are the same person. samePerson is name-only
+// (honorifics and "(footballer)" dropped, one name a subset of the other); samePersonTop also
+// treats same-surname + same first initial + same stat total as the same person (the totals
+// only collide that way for the two spellings of one player in a merged top-10 list).
+const personTokens = s => normKey(s).replace(/^(sir|dame|lord|lady|dr)\s+/, '').split(' ').filter(w => w && w !== 'footballer' && w !== 'soccer' && w !== 'player');
+const levDist = (a, b) => {
+  const m = a.length, n = b.length;
+  if (Math.abs(m - n) > 2) return 99;
+  let prev = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    const cur = [i];
+    for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[n];
+};
+const samePerson = (a, b) => {
+  const A = personTokens(a), B = personTokens(b);
+  if (!A.length || !B.length) return false;
+  const ca = A.filter(w => w.length > 1), cb = B.filter(w => w.length > 1);
+  if (ca.join(' ') === cb.join(' ')) return true;
+  const surnA = A[A.length - 1], surnB = B[B.length - 1];
+  const surnameClose = surnA === surnB
+    || (Math.min(surnA.length, surnB.length) >= 5 && levDist(surnA, surnB) <= 1 && levDist(A[0], B[0]) <= 1)
+    || (Math.min(surnA.length, surnB.length) >= 8 && levDist(surnA, surnB) <= 2 && A[0] === B[0]);
+  if (!surnameClose) return false;
+  const sub = (small, big) => { const c = new Map(); big.forEach(w => c.set(w, (c.get(w) || 0) + 1)); for (const w of small) { const n = c.get(w) || 0; if (!n) return false; c.set(w, n - 1); } return true; };
+  if ((sub(ca, cb) || sub(cb, ca)) && (ca[0] === cb[0] || ca.slice(-cb.length).join(' ') === cb.join(' ') || cb.slice(-ca.length).join(' ') === ca.join(' '))) return true;
+  // Spelling variants of the same full name (Mohammad/Mohamed Al-Deayea, Meschak/Meschack Elia,
+  // Odil Akhmedov/Ahmedov, Aleksandr/Alexander Geynrikh): identical except exactly one
+  // token is a spelling variant of the other (small edit distance, or equal once
+  // transliteration skeletons are compared: x~ks, ph~f, doubled letters collapsed).
+  // Everything else must match, which keeps distinct players apart (Pak Nam-chol/
+  // Pak Song-chol, Chen Hao-wei/Chen Yi-wei, Elvin Mammadov/Emin Mahmudov).
+  if (A.length === B.length) {
+    const di = [];
+    for (let i = 0; i < A.length; i++) if (A[i] !== B[i]) di.push(i);
+    if (di.length === 1) {
+      const skel = w => w.replace(/ph/g, 'f').replace(/x/g, 'ks').replace(/ck/g, 'k').replace(/(.)\1+/g, '$1');
+      const x = A[di[0]], y = B[di[0]];
+      if ((Math.min(x.length, y.length) >= 5 && levDist(x, y) <= 2) || levDist(skel(x), skel(y)) <= 1) return true;
+    }
+  }
+  return false;
+};
+const samePersonTop = (a, va, b, vb) => {
+  if (samePerson(a, b)) return true;
+  if (va !== vb) return false;
+  const A = personTokens(a), B = personTokens(b);
+  if (!A.length || !B.length) return false;
+  const surnA = A[A.length - 1], surnB = B[B.length - 1];
+  if (surnA === surnB) {
+    if (A[0][0] === B[0][0]) return true;
+    // Diminutives with the same tally (Fanis/Theofanis Gekas): first name is a
+    // shared prefix/suffix of the other.
+    const fa = A[0], fb = B[0];
+    const share = (x, y, suf) => { const n = Math.min(x.length, y.length); for (let k = Math.min(n, suf ? 6 : 4); k >= (suf ? 4 : 3); k--) if ((suf ? x.slice(-k) : x.slice(0, k)) === (suf ? y.slice(-k) : y.slice(0, k))) return true; return false; };
+    return share(fa, fb, false) || share(fa, fb, true);
+  }
+  // Transliterated surnames with the same tally (Kasymov/Qosimov; Oleg Gusev/Oleh Husiev).
+  if (Math.min(surnA.length, surnB.length) >= 6 && levDist(surnA, surnB) <= 3
+    && A[0][0] === B[0][0] && levDist(A[0], B[0]) <= 3) return true;
+  return Math.min(surnA.length, surnB.length) >= 5 && levDist(surnA, surnB) <= 2
+    && levDist(A[0], B[0]) <= 1;
+};
+const dedupeTop = list => {
+  const out = [];
+  for (const x of [...(list || [])].sort((p2, q2) => q2.v - p2.v)) {
+    if (!out.some(y => samePersonTop(y.n, y.v, x.n, x.v))) out.push(x);
+  }
+  return out.sort((p2, q2) => q2.v - p2.v);
+};
 
 // Prose fragments sometimes parse as a record-holder name ("is Arsenal's record goalscorer,"): reject them.
-const badRecName = n => !n || n.length > 40 || n.split(/\s+/).length > 5 || /^[a-z]/.test(n) || n.includes(',') || n.includes('{{') || /record goalscorer|leading goalscorer|Including all competitions|all-time leading/i.test(n);
+const badRecName = n => !n || n.length > 40 || n.split(/\s+/).length > 5 || /^[a-z]/.test(n) || !/^\p{Lu}/u.test(n) || n.includes('*') || n.includes(',') || n.includes('{{') || /record goalscorer|leading goalscorer|top goalscorer|top scorer|Including all competitions|all-time leading/i.test(n);
 function parsePlayerNums(raw) {           // "[[Cafu]] (142)" cleaned -> {n:'Cafu', v:142}
   if (!raw) return null;
   const t = cleanFull(fbNames(raw));
   const m = /^(.+?)\s*\(([\d,]+)\)\s*$/.exec(t) || /^(.+?)\s*[-–]\s*([\d,]+)\s*$/.exec(t);
-  if (m) return badRecName(m[1]) ? null : { n: m[1].trim(), v: parseInt(m[2].replace(/,/g, ''), 10) };
+  if (m) { const nm2 = tidyName(m[1]); return badRecName(nm2) ? null : { n: nm2, v: parseInt(m[2].replace(/,/g, ''), 10) }; }
   const v = firstNum(t);
   const nm = tidyName(t);
   return (t && !badRecName(nm)) ? { n: nm, v } : null;
@@ -257,7 +332,7 @@ function isLeagueComp(c) {
   return /\bleague\b|first division|la liga|primera|bundesliga|serie a|eredivisie|primeira|premiership|superliga|super league|allsvenskan|eliteserien|veikkausliiga|ekstraklasa|liga mx|brasileir|major league soccer|\bmls\b|a-league|j1 league|k league|super lig|ligue 1|pro league/i.test(c);
 }
 function clubTrophyKind(c) {
-  if (/youth|reserve|under-\d|\bu-?\d{1,2}\b|juvenil|infantil|b team|second[- ](?:division|tier)|third[- ](?:division|tier)|fourth[- ](?:division|tier)|segunda|serie b|ligue 2|championship play|efl trophy|^\d\.\s*(?:bundesliga|division|liga|tier)/i.test(c)) return 'skip';
+  if (/youth|reserve|under-\d|\bu-?\d{1,2}\b|juvenil|infantil|b team|primeira divisão regional|second[- ](?:division|tier)|third[- ](?:division|tier)|fourth[- ](?:division|tier)|segunda|serie b|ligue 2|championship play|efl trophy|^\d\.\s*(?:bundesliga|division|liga|tier)/i.test(c)) return 'skip';
   if (/lancashire league|southern (?:football )?league|western league division|northern league$|japanese regional football champions league/i.test(c)) return 'skip';   // minor leagues don't count as major honours
   if (/world cup|intercontinental/i.test(c) && /club|intercontinental/i.test(c)) return 'world';
   if (/champions league|european cup|copa libertadores|europa league|uefa cup|cup winners|copa sudamericana|recopa|caf champions|caf cup|caf confederation|afc champions|asian club|afc cup|concacaf champions|concacaf league|ofc champions|uefa conference|fairs cup|uefa super cup|caf super cup|latin cup|ibero-?american cup/i.test(c)) return 'continental';
@@ -278,6 +353,10 @@ function clubHonours(text) {
   if (!sec) return [];
   { // an "Individual awards" tail (season top-scorer tables etc.) is not team honours
     const cut = sec.search(/^==+\s*(Individual\b.*|Team awards|Other awards|Awards|Top scorers?|Top goalscorers?|Quadruples?|Trebles?|Doubles?|Results|Season[- ]by[- ]season|League positions)\s*==+/mi);
+    if (cut > 0) sec = sec.slice(0, cut);
+  }
+  { // a following "Participations" table (appearances by competition, e.g. "Portuguese Cup: 60") is not honours
+    const cut = sec.search(/^==+\s*(Participations?|Appearances)\s*==+/mi);
     if (cut > 0) sec = sec.slice(0, cut);
   }
   const out = new Map();
@@ -434,7 +513,7 @@ function recordLists(text) {
   const apps = new Map(), goals = new Map();
   const put = (map, name, v) => {
     const n = tidyName(cleanFull(String(name || '')));
-    if (!n || !v || v < 1 || v > 3000 || n.length < 3 || /\d/.test(n) || /[=<>]/.test(n) || /^(player|name|total|club|team|season|year)$/i.test(n) || /^(top|most|record)\s+(goalscorers?|scorers?|appearances|apps|matches)\b/i.test(n)) return;
+    if (!n || !v || v < 1 || v > 1500 || n.length < 3 || /\d/.test(n) || /[=<>]/.test(n) || /^(player|name|total|club|team|season|year)$/i.test(n) || /^(top|most|record)\s+(goalscorers?|scorers?|appearances|apps|matches)\b/i.test(n)) return;
     const k = normKey(n);
     if (!map.has(k) || v > map.get(k).v) map.set(k, { n, v });
   };
@@ -446,7 +525,7 @@ function recordLists(text) {
     if (rows.length < 2) continue;
     const head = rows[0].cells.map(normKey);
     const pi = head.findIndex(h => /\b(player|name)\b/.test(h));
-    const ai = head.findIndex(h => /appear|apps|matches|caps/.test(h));
+    const ai = head.findIndex(h => /appear|apps|caps/.test(h) || (/match/.test(h) && !/last/.test(h)));
     const gi = head.findIndex(h => /goals/.test(h) && !/per season/.test(h));
     if (pi < 0 || (ai < 0 && gi < 0)) continue;
     for (const r of rows.slice(1)) {
@@ -461,8 +540,17 @@ function recordLists(text) {
     const t = cleanFull(line.replace(/^\*+\s*/, ''));
     let m = /^(?:most appearances|most matches|highest appearances|record appearances|all-time appearances|most caps by (?:a|one) player)\b[^:.-]*[:.-]\s*(.+?)\s*\(([\d,]+)\)/i.exec(t);
     if (m) put(apps, m[1], parseInt(m[2].replace(/,/g, ''), 10));
+    m = /^(?:player with )?most appearances\b[^:.-]*[:.-]\s*(.+?)\s*[:.-]\s*([\d,]+)/i.exec(t);
+    if (m) put(apps, m[1], parseInt(m[2].replace(/,/g, ''), 10));
     m = /^(?:top goalscorer|top scorer|most goals|all-time top (?:goalscorer|scorer)|leading goalscorer|record goalscorer|highest goalscorer)\b[^:.-]*[:.-]\s*(.+?)\s*\(([\d,]+)\)/i.exec(t);
     if (m) put(goals, m[1], parseInt(m[2].replace(/,/g, ''), 10));
+    m = /^(?:top goalscorer|top scorer|most goals|all-time top (?:goalscorer|scorer)|leading goalscorer|record goalscorer|highest goalscorer)\b[^:.-]*[:.-]\s*(.+?)\s*[:.-]\s*([\d,]+)/i.exec(t);
+    if (m) put(goals, m[1], parseInt(m[2].replace(/,/g, ''), 10));
+    // number-first bullets: "Most club appearances: 593–Stelios Manolas"
+    m = /^(?:most (?:club )?(?:appearances|matches)|record appearances|all-time appearances)\b[^:.-]*[:.-]\s*([\d,]+)\s*[-–—]\s*(.+)$/i.exec(t);
+    if (m) put(apps, m[2], parseInt(m[1].replace(/,/g, ''), 10));
+    m = /^(?:most (?:club )?goals|top goalscorer|top scorer|all-time top (?:goalscorer|scorer)|leading goalscorer|record goalscorer|highest goalscorer)\b[^:.-]*[:.-]\s*([\d,]+)\s*[-–—]\s*(.+)$/i.exec(t);
+    if (m) put(goals, m[2], parseInt(m[1].replace(/,/g, ''), 10));
   }
   // prose templates: "X holds the record for most appearances, with 741 appearances" / "X is the all-time top goalscorer, with 450 goals"
   const sentences = cleanFull(pros).split(/(?<=[.!?])\s+/);
@@ -488,7 +576,7 @@ function recordLists(text) {
       if (vm) put(goals, vm[1], parseInt(vm[2].replace(/,/g, ''), 10));
     }
   }
-  const sorted = map => [...map.values()].sort((a, b) => b.v - a.v).slice(0, 10);
+  const sorted = map => dedupeTop([...map.values()]).slice(0, 10);
   return { apps: sorted(apps), goals: sorted(goals) };
 }
 
@@ -535,75 +623,102 @@ function cleanPlayerName(raw) {
   return s.includes('=') ? '' : s;
 }
 
-function squadOf(text) {
-  // Locate the squad section by heading. Headings vary ("Current squad",
+
+// Drop the same player listed twice in one squad (an article's first-team and reserve/loans
+// subsections both naming him, or a duplicated line). National-team squads are only deduped
+// when the club also matches: a common name at two different clubs is usually two players.
+function dedupeSquad(arr, isClub) {
+  const out = [];
+  for (const o of arr || []) {
+    const dup = out.some(y => {
+      if (!samePerson(y.n, o.n)) return false;
+      if (isClub) return true;
+      const yc = y.club ? normKey(y.club) : '', oc = o.club ? normKey(o.club) : '';
+      return !!(yc && oc && yc === oc);
+    });
+    if (!dup) out.push(o);
+  }
+  return out;
+}
+
+function squadOf(text, isClub) {
+  // Locate a squad section by heading. Headings vary ("Current squad",
   // "First-team squad", "First-team", "Current roster", ...) and may carry
   // anchor spans, HTML comments or templates, so match whole heading lines
-  // (equal '=' runs either side) and test the cleaned title. Fallbacks: any
-  // squad/roster heading whose section holds player blocks, else the heading
-  // just above the first {{Fs player}}-style block. The section ends at the
-  // next heading of the same or higher level.
+  // (equal '=' runs either side) and test the cleaned title. Every candidate
+  // heading is tried in document order (an article may have an earlier
+  // historic "Squad" subsection that is not the current squad); the first
+  // section that yields a real squad wins. The section ends at the next
+  // heading of the same or higher level.
   const heads = [];
   const hre = /^(=+)([^\n]*?)\1[^\n]*$/gm; let hm;
   while ((hm = hre.exec(text))) {
     const ttl = cleanFull(hm[2].replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]*>/g, ' '));
     heads.push({ at: hm.index, end: hm.index + hm[0].length, lvl: hm[1].length, ttl });
   }
-  const WANT = /(current squad|senior squad|current roster|first[- ]team(?: squad| roster)?$|^squad$)/i;
-  let hi = heads.findIndex(h => WANT.test(h.ttl));
-  if (hi < 0) hi = heads.findIndex(h => /squad|roster/i.test(h.ttl) && !/statistic|number|salaries/i.test(h.ttl) && /fs player|nat\s+fs\s|football squad player/i.test(text.slice(h.end, h.end + 8000)));
-  if (hi < 0) {
-    const fm = /fs player|nat\s+fs\s|football squad player/i.exec(text);
-    if (fm) { for (let i = heads.length - 1; i >= 0; i--) if (heads[i].end <= fm.index) { hi = i; break; } }
-  }
-  if (hi < 0) return [];
-  let rest = text.slice(heads[hi].end);
-  for (let i = hi + 1; i < heads.length; i++) if (heads[i].lvl <= heads[hi].lvl) { rest = text.slice(heads[hi].end, heads[i].at); break; }
-  const out = [];
-  const re = /\{\{\s*(?:nat\s+fs(?:\s+g)?\s+player|fs player|football squad player)\b/gi; let mm;
-  while ((mm = re.exec(rest))) {
-    const tpl = templateAt(rest, mm.index);
-    re.lastIndex = mm.index + tpl.length;
-    const flds = parseTemplate(tpl);
-    const n = cleanPlayerName(flds.name || '');
-    if (!n || n.length < 3) continue;
-    const pos = cleanFull(flds.pos || '').split(/[\s,]/)[0].toUpperCase().slice(0, 4) || null;
-    const no = num(flds.no || '');
-    const nat = cleanFull(flds.nat || '').slice(0, 3).toUpperCase() || null;
-    const o = { n, p: pos && /^[A-Z]{2,4}$/.test(pos) ? pos : null, no: no != null ? no : null, nat: nat && /^[A-Z]+$/.test(nat) ? nat : null };
-    const caps = num(flds.caps || ''), gl = num(flds.goals || '');
-    if (caps != null) o.caps = caps;
-    if (gl != null) o.gl = gl;
-    const club = tidyName(cleanFull(flds.club || ''));
-    if (club) o.club = club;
-    if (o.nat && !/^[A-Z]+$/.test(o.nat)) delete o.nat;
-    out.push(o);
-  }
-  if (out.length >= 5) return out.slice(0, 35);
-  for (const t of tables(rest)) {
-    const rows = tableRows(t);
-    if (rows.length < 3) continue;
-    const head = rows[0].cells.map(normKey);
-    const pi = head.findIndex(h => /player|name/.test(h));
-    const qi = head.findIndex(h => /pos/.test(h));
-    const ci = head.findIndex(h => /caps/.test(h));
-    const gi = head.findIndex(h => /goals/.test(h));
-    if (pi < 0) continue;
-    for (const r of rows.slice(1, 36)) {
-      const n = cleanPlayerName(r.cells[pi] || '');
-      if (!n || n.length < 3 || /^player$/i.test(n)) continue;
-      const o = { n, p: qi >= 0 ? cleanFull(r.cells[qi] || '').split(/\s|,/)[0] : null, no: null };
-      if (ci >= 0 && num(r.cells[ci]) !== null) o.caps = num(r.cells[ci]);
-      if (gi >= 0 && num(r.cells[gi]) !== null) o.gl = num(r.cells[gi]);
+  const sectionText = hi => {
+    let end = text.length;
+    for (let i = hi + 1; i < heads.length; i++) if (heads[i].lvl <= heads[hi].lvl) { end = heads[i].at; break; }
+    return text.slice(heads[hi].end, end);
+  };
+  const extract = rest => {
+    const out = [];
+    const re = /\{\{\s*(?:nat\s+fs(?:\s+g)?\s+player|fs2 player|fs player|football squad player)\b/gi; let mm;
+    while ((mm = re.exec(rest))) {
+      const tpl = templateAt(rest, mm.index);
+      re.lastIndex = mm.index + tpl.length;
+      const flds = parseTemplate(tpl);
+      const n = cleanPlayerName(flds.name || ((flds.first || '') + ' ' + (flds.last || '')));
+      if (!n || n.length < 3) continue;
+      const pos = cleanFull(flds.pos || '').split(/[\s,]/)[0].toUpperCase().slice(0, 4) || null;
+      const no = num(flds.no || '');
+      const nat = cleanFull(flds.nat || '').slice(0, 3).toUpperCase() || null;
+      const o = { n, p: pos && /^[A-Z]{2,4}$/.test(pos) ? pos : null, no: no != null ? no : null, nat: nat && /^[A-Z]+$/.test(nat) ? nat : null };
+      const caps = num(flds.caps || ''), gl = num(flds.goals || '');
+      if (caps != null) o.caps = caps;
+      if (gl != null) o.gl = gl;
+      const club = tidyName(cleanFull(flds.club || ''));
+      if (club) o.club = club;
+      if (o.nat && !/^[A-Z]+$/.test(o.nat)) delete o.nat;
       out.push(o);
     }
-    if (out.length) break;
+    if (out.length >= 5) return dedupeSquad(out, isClub).slice(0, 35);
+    for (const t of tables(rest)) {
+      const rows = tableRows(t);
+      if (rows.length < 3) continue;
+      const head = rows[0].cells.map(normKey);
+      const pi = head.findIndex(h => /player|name/.test(h));
+      const qi = head.findIndex(h => /pos/.test(h));
+      const ci = head.findIndex(h => /caps/.test(h));
+      const gi = head.findIndex(h => /goals/.test(h));
+      if (pi < 0) continue;
+      for (const r of rows.slice(1, 36)) {
+        const n = cleanPlayerName(r.cells[pi] || '');
+        if (!n || n.length < 3 || /^player$/i.test(n)) continue;
+        const o = { n, p: qi >= 0 ? cleanFull(r.cells[qi] || '').split(/\s|,/)[0] : null, no: null };
+        if (ci >= 0 && num(r.cells[ci]) !== null) o.caps = num(r.cells[ci]);
+        if (gi >= 0 && num(r.cells[gi]) !== null) o.gl = num(r.cells[gi]);
+        out.push(o);
+      }
+      if (out.length) break;
+    }
+    // A stub of a handful of names (e.g. an "other players under contract" list
+    // while the real squad is transcluded) is worse than no squad at all.
+    return out.length >= 5 ? dedupeSquad(out, isClub) : [];
+  };
+  const WANT = /(current squad|senior squad|current roster|first[- ]team(?: squad| roster)?$|^squad$)/i;
+  let cands = heads.map((h, i) => WANT.test(h.ttl) ? i : -1).filter(i => i >= 0);
+  if (!cands.length) cands = heads.map((h, i) => (/squad|roster/i.test(h.ttl) && !/statistic|number|salaries/i.test(h.ttl) && /fs player|fs2 player|nat\s+fs\s|football squad player/i.test(text.slice(h.end, h.end + 8000)) ? i : -1)).filter(i => i >= 0);
+  if (!cands.length) {
+    const fm = /fs player|fs2 player|nat\s+fs\s|football squad player/i.exec(text);
+    if (fm) { for (let i = heads.length - 1; i >= 0; i--) if (heads[i].end <= fm.index) { cands = [i]; break; } }
   }
-  // A stub of a handful of names (e.g. an "other players under contract" list
-  // while the real squad is transcluded) is worse than no squad at all.
-  return out.length >= 5 ? out : [];
+  for (const hi of cands) {
+    const got = extract(sectionText(hi));
+    if (got.length >= 5) return got;
+  }
+  return [];
 }
-
 function managersOf(text) {
   const out = [];
   const seen = new Set();
@@ -630,7 +745,7 @@ function managersOf(text) {
         const years = cleanFull(r.cells[yi] || '');
         const n = tidyName(r.cells[ni] || '');
         if (!n || n.length < 3 || !/\d{4}/.test(years) || /\d{3,}/.test(n)) continue;
-        const k = normKey(n) + '|' + years;
+        const k = personTokens(n).join(' ') + '|' + years;
         if (seen.has(k)) continue; seen.add(k);
         out.push({ n, y: years.replace(/\s*[-–—]\s*$/, '–present') });
       }
@@ -845,10 +960,10 @@ function main() {
     let appsTop = ov.appsTop || recs.apps, goalsTop = ov.goalsTop || recs.goals;
     if (!appsTop.length) { const p = parsePlayerNums(fld(f, 'most_caps', 'mostcaps', 'most_appearances', 'record_appearances')); if (p) appsTop = [p]; }
     if (!goalsTop.length) { const p = parsePlayerNums(fld(f, 'top_scorer', 'topscorer', 'top_goalscorer', 'record_goalscorer')); if (p) goalsTop = [p]; }
-    if (ov.recApps) appsTop = [ov.recApps, ...appsTop.filter(x => normKey(x.n) !== normKey(ov.recApps.n))];
-    if (ov.recGoals) goalsTop = [ov.recGoals, ...goalsTop.filter(x => normKey(x.n) !== normKey(ov.recGoals.n))];
-    appsTop = appsTop.filter(x => !badRecName(x.n)).sort((a, b) => b.v - a.v).slice(0, 10);
-    goalsTop = goalsTop.filter(x => !badRecName(x.n)).sort((a, b) => b.v - a.v).slice(0, 10);
+    if (ov.recApps) appsTop = [ov.recApps, ...appsTop.filter(x => !samePerson(x.n, ov.recApps.n))];
+    if (ov.recGoals) goalsTop = [ov.recGoals, ...goalsTop.filter(x => !samePerson(x.n, ov.recGoals.n))];
+    appsTop = dedupeTop(appsTop.filter(x => !badRecName(x.n))).slice(0, 10);
+    goalsTop = dedupeTop(goalsTop.filter(x => !badRecName(x.n))).slice(0, 10);
     // Clubs whose own article does not publish all-time leaderboards: merge in the
     // lists distilled from their records-and-statistics articles (tools/club-records.js).
     if (isClub && CLUBREC) {
@@ -859,7 +974,7 @@ function main() {
           const put = (n, v) => { const t2 = tidyName(String(n || '')); if (!t2 || !v || v < 1) return; const k = normKey(t2); const cur = map.get(k); if (!cur || v > cur.v) map.set(k, { n: cur ? cur.n : t2, v }); };
           (extra || []).forEach(x => put(x[0], x[1]));
           (list || []).forEach(x => put(x.n, x.v));
-          return [...map.values()].sort((a, b) => b.v - a.v).slice(0, 10);
+          return dedupeTop([...map.values()]).slice(0, 10);
         };
         if (crec.apps && crec.apps.length) appsTop = mg(appsTop, crec.apps);
         if (crec.goals && crec.goals.length) goalsTop = mg(goalsTop, crec.goals);
@@ -876,7 +991,7 @@ function main() {
         const putE = (n, v) => { const t = tidyName(String(n || '')); if (!t || !v || v < 1) return; const k = normKey(t); const cur = map.get(k); if (!cur || v > cur.v) map.set(k, { n: cur ? cur.n : t, v }); };
         (extraList || []).forEach(x => putE(x[0], x[1]));
         (wikiList || []).forEach(x => putE(x.n, x.v));
-        return [...map.values()].sort((a, b) => b.v - a.v).slice(0, 10);
+        return dedupeTop([...map.values()]).slice(0, 10);
       };
       appsTop = mergeTop(appsTop, d.caps);
       goalsTop = mergeTop(goalsTop, d.goals);
@@ -900,7 +1015,7 @@ function main() {
     if (bigLoss && !(bigLoss.opp && String(bigLoss.opp).trim())) bigLoss = null;
 
     const greatest = [];
-    const addGreat = n => { const t = tidyName(n || ''); if (t.length < 3 || /\d{4}/.test(t) || !/[A-ZÀ-Þ]/.test(t) || NONPERSON.test(t) || /[=<>]/.test(t) || /^(top|most|record)\b/i.test(t)) return; const k = normKey(t); if (!greatest.some(x => normKey(x) === k)) greatest.push(t); };
+    const addGreat = n => { const t = tidyName(n || ''); if (t.length < 3 || /\d{4}/.test(t) || !/[A-ZÀ-Þ]/.test(t) || NONPERSON.test(t) || /[=<>]/.test(t) || /^(top|most|record)\b/i.test(t)) return; if (!greatest.some(x => samePerson(x, t))) greatest.push(t); };
     (ov.greatest || []).forEach(addGreat);
     appsTop.slice(0, 3).forEach(x => addGreat(x.n));
     goalsTop.slice(0, 3).forEach(x => addGreat(x.n));
@@ -908,7 +1023,7 @@ function main() {
     ntStars.forEach(addGreat);
 
     const managers = managersOf(text);
-    const squad = squadOf(text);
+    const squad = squadOf(text, isClub);
     const rivalCands = rivalCandidates(text);
 
     let rank = null;

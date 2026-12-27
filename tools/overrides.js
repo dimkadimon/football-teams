@@ -15,6 +15,47 @@ module.exports = {
     goalsTop: [{ n: 'Thierry Henry', v: 228 }, { n: 'Ian Wright', v: 185 }, { n: 'Cliff Bastin', v: 178 }, { n: 'John Radford', v: 149 }, { n: 'Jimmy Brain', v: 139 }]
   },
   'FC Dynamo Kyiv': { recGoals: { n: 'Oleg Blokhin', v: 266 } },
+  // Derby's records are stated in prose ("Kevin Hector holds the record ... appearing
+  // 589 times"; "all-time top goalscorer is Steve Bloomer, who netted 332 goals") in a
+  // form the sentence parser mis-reads as names.
+  'Derby County F.C.': { recApps: { n: 'Kevin Hector', v: 589 }, recGoals: { n: 'Steve Bloomer', v: 332 } },
+  // Banfield's records table header row ("Player | Apps") was read as a holder name.
+  'Club Atlético Banfield': { recApps: { n: 'Javier Sanguinetti', v: 423 }, recGoals: { n: 'Gustavo Albella', v: 136 } },
+  // Leagues their infoboxes pull from per-country "football updater" templates (empty in
+  // wikitext), hand-checked from those templates and leads.
+  'Blackburn Rovers F.C.': { league: 'EFL Championship' },
+  'Bristol City F.C.': { league: 'EFL Championship' },
+  'Stoke City F.C.': { league: 'EFL Championship' },
+  'Stade Brestois 29': { league: 'Ligue 1' },
+  'UC Sampdoria': { league: 'Serie B' },
+  '1. FC Köln': { league: 'Bundesliga' },
+  'TSG 1899 Hoffenheim': { league: 'Bundesliga' },
+  '1. FC Union Berlin': { league: 'Bundesliga' },
+  'RCD Mallorca': { league: 'Segunda División' },
+  'Fortaleza Esporte Clube': { league: 'Campeonato Brasileiro Série A' },
+  'Ceará Sporting Club': { league: 'Campeonato Brasileiro Série B' },
+  'NAC Breda': { league: 'Eerste Divisie' },
+  // Honours written as bullet lists / position tables the honours parser does not read.
+  'FC Rubin Kazan': {
+    trophies: [
+      { n: 'Russian Premier League', c: 2, k: 'league', y: ['2008', '2009'] },
+      { n: 'Russian Cup', c: 1, k: 'domestic', y: ['2011-12'] },
+      { n: 'Russian Super Cup', c: 2, k: 'domestic', y: ['2010', '2012'] }
+    ]
+  },
+  'FC Akhmat Grozny': { trophies: [{ n: 'Russian Cup', c: 1, k: 'domestic', y: ['2003-04'] }] },
+  'PEC Zwolle': {
+    trophies: [
+      { n: 'KNVB Cup', c: 1, k: 'domestic', y: ['2013-14'] },
+      { n: 'Johan Cruijff Shield', c: 1, k: 'domestic', y: ['2014'] }
+    ]
+  },
+  'Middlesbrough F.C.': {
+    trophies: [
+      { n: 'League Cup', c: 1, k: 'domestic', y: ['2003-04'] },
+      { n: 'Anglo-Scottish Cup', c: 1, k: 'domestic', y: ['1975-76'] }
+    ]
+  },
   'Melbourne Victory FC': { recGoals: { n: 'Archie Thompson', v: 97 } },
   'Melbourne City FC': { recGoals: { n: 'Jamie Maclaren', v: 95 } },
   'Esteghlal F.C.': { recGoals: { n: 'Arash Borhani', v: 108 } },
