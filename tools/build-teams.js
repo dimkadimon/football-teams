@@ -210,13 +210,16 @@ const fld = (f, ...names) => { for (const n of names) if (f[n] != null && String
 const tidyName = s => cleanFull(s).replace(/\s*\}\}\s*$/, '').replace(/\s*\([^)]*\)\s*$/, '').trim();
 const normKey = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 
+// Prose fragments sometimes parse as a record-holder name ("is Arsenal's record goalscorer,"): reject them.
+const badRecName = n => !n || n.length > 40 || n.split(/\s+/).length > 5 || /^[a-z]/.test(n) || n.includes(',') || n.includes('{{') || /record goalscorer|leading goalscorer|Including all competitions|all-time leading/i.test(n);
 function parsePlayerNums(raw) {           // "[[Cafu]] (142)" cleaned -> {n:'Cafu', v:142}
   if (!raw) return null;
   const t = cleanFull(fbNames(raw));
   const m = /^(.+?)\s*\(([\d,]+)\)\s*$/.exec(t) || /^(.+?)\s*[-–]\s*([\d,]+)\s*$/.exec(t);
-  if (m) return { n: m[1].trim(), v: parseInt(m[2].replace(/,/g, ''), 10) };
+  if (m) return badRecName(m[1]) ? null : { n: m[1].trim(), v: parseInt(m[2].replace(/,/g, ''), 10) };
   const v = firstNum(t);
-  return t ? { n: tidyName(t), v } : null;
+  const nm = tidyName(t);
+  return (t && !badRecName(nm)) ? { n: nm, v } : null;
 }
 
 function parseMatchField(raw, teamWords, isWin) {
@@ -775,9 +778,23 @@ function main() {
     }
 
     const nickRaw = fld(f, 'nickname');
-    let nickname = nickRaw ? cleanFull(nickRaw.split(/<br\s*\/?>/i)[0]) : null;
+    let nickname = null;
+    if (nickRaw) {
+      const rawN = String(nickRaw).replace(/\s*\n\s*/g, ' ').trim();
+      const tib = rawN.indexOf('{{');
+      if (tib >= 0) {
+        // Template-led nicknames ({{Collapsible list|...}}, {{Plainlist|* ...}}): take the text before
+        // the template, else the first list item after the template name, minus any nested templates.
+        const head = rawN.slice(0, tib).trim();
+        const seg = (head || rawN.slice(tib + 2).split('|')[1] || '').split('{{')[0].split('<br')[0].replace(/^\s*\*+\s*/, '').replace(/''/g, '').trim();
+        nickname = seg || null;
+      } else {
+        nickname = cleanFull(rawN.split(/<br\s*\/?>/i)[0]);
+      }
+      if (nickname) nickname = cleanFull(nickname);
+    }
     if (nickname && nickname.length > 80) { const cut = nickname.slice(0, 80); nickname = (cut.includes(', ') ? cut.slice(0, cut.lastIndexOf(', ')) : cut).trim(); }
-    if (nickname && !/[A-Za-zÀ-ÿ]/.test(nickname)) nickname = null;
+    if (nickname && (!/[A-Za-zÀ-ÿ]/.test(nickname) || nickname.includes('{{'))) nickname = null;
     let stadium = cleanFull((fld(f, 'stadium', 'ground', 'home_stadium', 'home_ground') || '').split(/<br\s*\/?>/i)[0]).slice(0, 80) || null;
     if (stadium && (stadium.length < 3 || /^(various|multiple|tbc|tba)$/i.test(stadium))) stadium = null;
     const capacity = firstNum(fld(f, 'capacity') || '');
@@ -830,8 +847,8 @@ function main() {
     if (!goalsTop.length) { const p = parsePlayerNums(fld(f, 'top_scorer', 'topscorer', 'top_goalscorer', 'record_goalscorer')); if (p) goalsTop = [p]; }
     if (ov.recApps) appsTop = [ov.recApps, ...appsTop.filter(x => normKey(x.n) !== normKey(ov.recApps.n))];
     if (ov.recGoals) goalsTop = [ov.recGoals, ...goalsTop.filter(x => normKey(x.n) !== normKey(ov.recGoals.n))];
-    appsTop = appsTop.sort((a, b) => b.v - a.v).slice(0, 10);
-    goalsTop = goalsTop.sort((a, b) => b.v - a.v).slice(0, 10);
+    appsTop = appsTop.filter(x => !badRecName(x.n)).sort((a, b) => b.v - a.v).slice(0, 10);
+    goalsTop = goalsTop.filter(x => !badRecName(x.n)).sort((a, b) => b.v - a.v).slice(0, 10);
     // Clubs whose own article does not publish all-time leaderboards: merge in the
     // lists distilled from their records-and-statistics articles (tools/club-records.js).
     if (isClub && CLUBREC) {

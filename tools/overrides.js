@@ -8,6 +8,16 @@
 //   rivals:    the main opponent team names, best first (notes optional)
 //   bigWin / bigLoss: {gf, ga, opp, year, text}
 module.exports = {
+  // Prose fragments were parsed as these teams' record holders; hand-checked records instead.
+  'Arsenal F.C.': {
+    recApps: { n: "David O'Leary", v: 722 }, recGoals: { n: 'Thierry Henry', v: 228 },
+    appsTop: [{ n: "David O'Leary", v: 722 }, { n: 'Tony Adams', v: 669 }, { n: 'George Armstrong', v: 621 }, { n: 'Lee Dixon', v: 619 }, { n: 'Nigel Winterburn', v: 584 }],
+    goalsTop: [{ n: 'Thierry Henry', v: 228 }, { n: 'Ian Wright', v: 185 }, { n: 'Cliff Bastin', v: 178 }, { n: 'John Radford', v: 149 }, { n: 'Jimmy Brain', v: 139 }]
+  },
+  'FC Dynamo Kyiv': { recGoals: { n: 'Oleg Blokhin', v: 266 } },
+  'Melbourne Victory FC': { recGoals: { n: 'Archie Thompson', v: 97 } },
+  'Melbourne City FC': { recGoals: { n: 'Jamie Maclaren', v: 95 } },
+  'Esteghlal F.C.': { recGoals: { n: 'Arash Borhani', v: 108 } },
   'Real Madrid CF': {
     greatest: ['Cristiano Ronaldo', 'Raúl', 'Alfredo Di Stéfano', 'Zinédine Zidane', 'Ferenc Puskás', 'Sergio Ramos', 'Iker Casillas', 'Karim Benzema'],
     recApps: { n: 'Raúl', v: 741 }, recGoals: { n: 'Cristiano Ronaldo', v: 450 },

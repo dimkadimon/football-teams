@@ -270,7 +270,7 @@ function teamCard(t) {
 
   let html = '<div class="tiles">' + tiles.join('') + '</div>';
   if (t.fgt && t.ty !== 'club') html += '<p class="note info">First international: ' + esc(t.fgt) + '</p>';
-  if (t.nick) html += '<p class="note">Nicknamed <b>' + esc(t.nick) + '</b>.</p>';
+  if (t.nick && !t.nick.includes('{{')) html += '<p class="note">Nicknamed <b>' + esc(t.nick) + '</b>.</p>';
 
   if (t.tr.length) {
     const rowHtml = (x, i) => {
@@ -542,7 +542,7 @@ function quizCluesFor(t) {
   if (t.ra && (!t.rg || t.ra[0] !== t.rg[0])) pool.push(t.ra[0] + ' has made the most appearances for the team (' + nf(t.ra[1]) + ').');
   if (t.mgr) pool.push('Its current head coach is ' + t.mgr + '.');
   if (t.bw) pool.push('Its biggest win was ' + t.bw.text + '.');
-  if (t.nick) { const n0 = t.nick.split(',')[0].replace(/\s*\(.*$/, '').trim(); if (n0.length > 1) pool.push('Nicknamed “' + n0 + '”.'); }
+  if (t.nick) { const n0 = t.nick.split(',')[0].replace(/\s*\(.*$/, '').trim(); if (n0.length > 1 && !n0.includes('{{')) pool.push('Nicknamed “' + n0 + '”.'); }
   if (t.ty !== 'club' && t.conf) pool.push('Is a member of ' + (CONFED_NAME[t.conf] || t.conf) + '.');
   if (t.rk && t.rk <= 30) pool.push('Currently ranked #' + t.rk + ' in the world.');
   if (t.cap) pool.push('Its stadium holds ' + nf(t.cap) + ' spectators.');
