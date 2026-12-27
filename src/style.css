@@ -59,7 +59,7 @@ main { flex: 1 0 auto; }
   border: 1px solid transparent;
 }
 .tabs a:hover { color: var(--text); background: rgba(255, 255, 255, .05); }
-.sisters { display: flex; gap: 4px; align-items: center; border-left: 1px solid rgba(255, 255, 255, .12); padding-left: 14px; }
+.sisters { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
 .sisters a { color: var(--muted); text-decoration: none; font-size: 13px; font-weight: 600; padding: 7px 10px; border-radius: 8px; }
 .sisters a:hover { color: var(--accent); background: rgba(255, 255, 255, .05); }
 .tabs a.on { color: #0b1a10; background: var(--accent); }
@@ -347,6 +347,8 @@ a.extlink { color: var(--muted); text-decoration: none; font-size: 13px; line-he
 a.extlink:hover { color: var(--accent2); }
 a.plink { color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; }
 a.plink:hover { color: var(--accent2); text-decoration: underline solid; }
+button.prow .tname { text-decoration: underline dotted; text-underline-offset: 3px; }
+button.prow:hover .tname { color: var(--accent2); text-decoration: underline solid; }
 .sqtable { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .sqtable th, .sqtable td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .sqtable th { color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: .5px; }

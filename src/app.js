@@ -42,6 +42,17 @@ const plink = name => {
 };
 const TEAM_BY_NAME = new Map();
 TEAMS.filter(t => t.ty === 'club').concat(TEAMS).forEach(t => [t.n, t.fn || ''].forEach(nm => { const k = nm && key(nm); if (k && !TEAM_BY_NAME.has(k)) TEAM_BY_NAME.set(k, t.id); }));
+const TEAM_BY_CODE = new Map(TEAMS.filter(t => t.code).map(t => [String(t.code).toUpperCase(), t.id]));
+/* Biggest-result opponent: link the opponent name to its team card where we have the team. */
+const oppText = bw => {
+  if (!bw) return '';
+  const txt = esc(bw.text);
+  const id = TEAM_BY_NAME.get(key(bw.opp)) ?? TEAM_BY_CODE.get(String(bw.opp).toUpperCase());
+  if (id == null) return txt;
+  const btn = '<button type="button" class="linkish" style="font-size:inherit" data-open="' + id + '">' + esc(bw.opp) + '</button>';
+  const needle = esc(bw.opp), at = txt.indexOf(needle);
+  return at < 0 ? txt : txt.slice(0, at) + btn + txt.slice(at + needle.length);
+};
 const clubLink = name => {
   if (!name) return '';
   const id = TEAM_BY_NAME.get(key(name));
@@ -250,8 +261,8 @@ function teamCard(t) {
   if (t.sv != null) tiles.push(tile('Squad value', fmtMoney(t.sv), t.svd ? 'Transfermarkt, ' + t.svd : 'Transfermarkt'));
   if (t.ra) tiles.push(tile('Most appearances', nf(t.ra[1]), t.ra[0]));
   if (t.rg) tiles.push(tile('Most goals', nf(t.rg[1]), t.rg[0]));
-  if (t.bw) tiles.push(tile('Biggest win', '<span style="font-size:16px">' + esc(t.bw.text) + '</span>'));
-  if (t.bl) tiles.push(tile('Biggest loss', '<span style="font-size:16px">' + esc(t.bl.text) + '</span>'));
+  if (t.bw) tiles.push(tile('Biggest win', '<span style="font-size:16px">' + oppText(t.bw) + '</span>'));
+  if (t.bl) tiles.push(tile('Biggest loss', '<span style="font-size:16px">' + oppText(t.bl) + '</span>'));
   if (t.cap) tiles.push(tile('Stadium capacity', nf(t.cap), t.stad || ''));
   else if (t.stad) tiles.push(tile('Stadium', '<span style="font-size:16px">' + esc(t.stad) + '</span>'));
   if (t.mgr) tiles.push(tile(t.ty === 'club' ? 'Head coach' : 'Head coach', '<span style="font-size:16px">' + esc(t.mgr) + '</span>'));
@@ -301,7 +312,7 @@ function teamCard(t) {
       const other = r.id != null ? byId.get(r.id) : null;
       const showNote = r.note && !(other && other.ty !== 'club' && r.note.trim().toLowerCase() === other.n.trim().toLowerCase());
       const fcc = other ? (other.cc || '') : (r.cc || '');
-      const inner = '<span class="rk2">' + flag(fcc) + '</span><span class="pn">' + esc(other ? other.n : r.n) + '</span>' +
+      const inner = '<span class="rk2">' + flag(fcc) + '</span><span class="pn' + (other ? ' tname' : '') + '">' + esc(other ? other.n : r.n) + '</span>' +
         (showNote ? '<span class="v" style="color:var(--muted);font-size:12px">' + esc(r.note) + '</span>' : '');
       const rurl = rivalUrl(t.n, other ? other.n : r.n);
       const ext = rurl ? '<a class="extlink" href="' + rurl + '" target="_blank" rel="noopener" title="Open this rivalry on Football Rivalries">↗</a>' : '';
