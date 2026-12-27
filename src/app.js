@@ -31,6 +31,26 @@ const flag = code => {
   return '<span class="flag" style="width:calc(var(--f,14px) * ' + (w / 40).toFixed(3) + ')" aria-hidden="true">' + f + '</span>';
 };
 const flagName = t => flag(t.cc) + ' ' + esc(t.co);
+
+/* Cross-links to the sister sites: player names open their Football Stars profile,
+ * rivalry rows deep-link into Football Rivalries. Maps are generated (tools/gen-links.js). */
+const STARS_BY_NAME = window.STARS_BY_NAME || {};
+const RIVALLINK = window.RIVALLINK || { pairs: {}, teams: {} };
+const plink = name => {
+  const id = STARS_BY_NAME[key(name)];
+  return id != null ? '<a class="plink" href="https://dimkadimon.github.io/Football-Stars/#player=' + id + '" target="_blank" rel="noopener" title="View on Football Stars">' + esc(name) + '</a>' : esc(name);
+};
+const TEAM_BY_NAME = new Map();
+TEAMS.filter(t => t.ty === 'club').concat(TEAMS).forEach(t => [t.n, t.fn || ''].forEach(nm => { const k = nm && key(nm); if (k && !TEAM_BY_NAME.has(k)) TEAM_BY_NAME.set(k, t.id); }));
+const clubLink = name => {
+  if (!name) return '';
+  const id = TEAM_BY_NAME.get(key(name));
+  return id != null ? '<button type="button" class="linkish club-link" data-open="' + id + '">' + esc(name) + '</button>' : esc(name);
+};
+const rivalUrl = (aName, bName) => {
+  const frag = RIVALLINK.pairs[key(aName) + '|' + key(bName)] || RIVALLINK.pairs[key(bName) + '|' + key(aName)] || RIVALLINK.teams[key(bName)] || RIVALLINK.teams[key(aName)];
+  return frag ? 'https://dimkadimon.github.io/football-rivalries/#' + frag : null;
+};
 const fmtMoney = v => (v == null ? '–' : '€' + (v >= 1e9 ? (v / 1e9).toFixed(2).replace(/\.?0+$/, '') + 'bn' : v >= 1e6 ? (v / 1e6).toFixed(1).replace(/\.0$/, '') + 'm' : v >= 1e3 ? (v / 1e3).toFixed(1).replace(/\.0$/, '') + 'k' : String(v)));
 const textOn = hex => {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
@@ -266,12 +286,12 @@ function teamCard(t) {
   }
 
   if (t.gr && t.gr.length) {
-    html += '<h3>Greatest players</h3><div class="tags">' + t.gr.map(g => '<span class="tag">' + esc(g) + '</span>').join('') + '</div>';
+    html += '<h3>Greatest players</h3><div class="tags">' + t.gr.map(g => '<span class="tag">' + plink(g) + '</span>').join('') + '</div>';
   }
 
   const recList = (title, arr) => arr && arr.length
     ? '<div><h3>' + title + '</h3>' + arr.slice(0, 10).map((x, i) =>
-        '<div class="prow"><span class="rk2">' + (i + 1) + '</span><span class="pn">' + esc(x[0]) + '</span><span class="v">' + nf(x[1]) + '</span></div>').join('') + '</div>'
+        '<div class="prow"><span class="rk2">' + (i + 1) + '</span><span class="pn">' + plink(x[0]) + '</span><span class="v">' + nf(x[1]) + '</span></div>').join('') + '</div>'
     : '';
   const atHtml = recList('Most appearances', t.at), gtHtml = recList('Most goals', t.gt);
   if (atHtml || gtHtml) html += '<div class="twocol">' + atHtml + gtHtml + '</div>';
@@ -283,9 +303,12 @@ function teamCard(t) {
       const fcc = other ? (other.cc || '') : (r.cc || '');
       const inner = '<span class="rk2">' + flag(fcc) + '</span><span class="pn">' + esc(other ? other.n : r.n) + '</span>' +
         (showNote ? '<span class="v" style="color:var(--muted);font-size:12px">' + esc(r.note) + '</span>' : '');
-      return other
-        ? '<button type="button" class="prow" data-open="' + other.id + '">' + inner + '</button>'
-        : '<div class="prow">' + inner + '</div>';
+      const rurl = rivalUrl(t.n, other ? other.n : r.n);
+      const ext = rurl ? '<a class="extlink" href="' + rurl + '" target="_blank" rel="noopener" title="Open this rivalry on Football Rivalries">↗</a>' : '';
+      if (other) return ext
+        ? '<div class="prow-wrap"><button type="button" class="prow" data-open="' + other.id + '">' + inner + '</button>' + ext + '</div>'
+        : '<button type="button" class="prow" data-open="' + other.id + '">' + inner + '</button>';
+      return '<div class="prow">' + inner + ext + '</div>';
     }).join('');
   }
 
@@ -301,10 +324,10 @@ function teamCard(t) {
       '<th style="width:34px">#</th><th>Player</th><th>Pos</th>' +
       (hasCaps ? '<th class="num">Caps</th>' : '') + (t.sq.some(p => p.gl != null) ? '<th class="num">Goals</th>' : '') +
       (hasClub ? '<th>Club</th>' : '') + (hasNat ? '<th>Nat</th>' : '') + '</tr></thead><tbody>' +
-      t.sq.map(p => '<tr><td>' + (p.no != null ? p.no : '') + '</td><td>' + esc(p.n) + '</td><td>' + esc(p.p || '–') + '</td>' +
+      t.sq.map(p => '<tr><td>' + (p.no != null ? p.no : '') + '</td><td>' + plink(p.n) + '</td><td>' + esc(p.p || '–') + '</td>' +
         (hasCaps ? '<td class="num">' + (p.caps != null ? nf(p.caps) : '–') + '</td>' : '') +
         (t.sq.some(x => x.gl != null) ? '<td class="num">' + (p.gl != null ? nf(p.gl) : '–') + '</td>' : '') +
-        (hasClub ? '<td class="sub2">' + esc(p.club || '') + '</td>' : '') +
+        (hasClub ? '<td class="sub2">' + clubLink(p.club || '') + '</td>' : '') +
         (hasNat ? '<td>' + esc(p.nat || '') + '</td>' : '') + '</tr>').join('') +
       '</tbody></table></div>';
   }

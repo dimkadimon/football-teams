@@ -59,6 +59,9 @@ main { flex: 1 0 auto; }
   border: 1px solid transparent;
 }
 .tabs a:hover { color: var(--text); background: rgba(255, 255, 255, .05); }
+.sisters { display: flex; gap: 4px; align-items: center; border-left: 1px solid rgba(255, 255, 255, .12); padding-left: 14px; }
+.sisters a { color: var(--muted); text-decoration: none; font-size: 13px; font-weight: 600; padding: 7px 10px; border-radius: 8px; }
+.sisters a:hover { color: var(--accent); background: rgba(255, 255, 255, .05); }
 .tabs a.on { color: #0b1a10; background: var(--accent); }
 .btn {
   border: 1px solid var(--line2); background: var(--card2); border-radius: 10px; padding: 8px 13px; font-weight: 650; font-size: 14px;
@@ -338,6 +341,12 @@ button.trophy:hover { border-color: var(--accent2); }
 .prow .v { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 button.prow { background: none; border: 0; border-bottom: 1px solid var(--line); text-align: left; color: inherit; border-radius: 6px; }
 button.prow:hover { background: rgba(255, 255, 255, .04); }
+.prow-wrap { display: flex; align-items: flex-start; gap: 2px; width: 100%; }
+.prow-wrap > button.prow { flex: 1; width: auto; }
+a.extlink { color: var(--muted); text-decoration: none; font-size: 13px; line-height: 1; padding: 7px 5px 0 2px; flex: none; }
+a.extlink:hover { color: var(--accent2); }
+a.plink { color: inherit; text-decoration: none; }
+a.plink:hover { color: var(--accent2); text-decoration: underline dotted; text-underline-offset: 3px; }
 .sqtable { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .sqtable th, .sqtable td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .sqtable th { color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: .5px; }
