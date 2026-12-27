@@ -65,6 +65,10 @@ tools/countries.js      country names to FIFA codes
 tools/build.js          writes index.html
 tools/smoke-test.js     opens the site in a headless browser and checks it
 ```
+## Automatic monthly updates
+
+A GitHub Actions workflow (`.github/workflows/monthly-refresh.yml`) re-downloads the Wikipedia sources on the 1st of each month, rebuilds the data and the page, runs the smoke test, and commits only if something changed. Transfermarkt squad values are refreshed on the same run, but if Transfermarkt blocks the GitHub runner the previous values are kept. The workflow can also be run on demand from the repository's Actions tab.
+
 
 ## Licence
 

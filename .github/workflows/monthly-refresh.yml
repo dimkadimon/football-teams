@@ -1,0 +1,114 @@
+name: Monthly refresh
+
+# Re-downloads the Wikipedia sources, rebuilds the data and the site, runs the
+# smoke test, and commits/pushes only if something changed. Runs on the 1st of
+# each month (02:00 UTC); Football-Stars and Football Rivalries refresh on the
+# 2nd and 3rd so their link maps are generated from this site's newest data.
+# Transfermarkt squad values are refreshed on scheduled runs too, but if
+# Transfermarkt blocks the runner the previously cached values are kept.
+
+'on':
+  schedule:
+    - cron: '0 2 1 * *'
+  workflow_dispatch:
+    inputs:
+      refresh_transfermarkt:
+        description: 'Fetch fresh Transfermarkt squad values (slow; runners are sometimes blocked)'
+        type: boolean
+        default: false
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: monthly-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: dimkadimon/Football-Stars
+          path: ../football-stats
+      - uses: actions/checkout@v4
+        with:
+          repository: dimkadimon/football-rivalries
+          path: ../football-rivalries
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Restore last good Transfermarkt values
+        uses: actions/cache/restore@v4
+        with:
+          path: data/src/tm.json
+          key: teams-tm-${{ github.run_id }}
+          restore-keys: |
+            teams-tm-
+
+      - name: Install Playwright
+        run: |
+          npm install --no-save playwright@^1.65.2
+          npx playwright install --with-deps chromium
+
+      - name: Fetch Wikipedia (all teams, squads and FIFA rankings)
+        run: node tools/fetch-teams.js data/src wiki
+
+      - name: Refresh Transfermarkt squad values
+        id: tmfetch
+        if: ${{ github.event_name == 'schedule' || inputs.refresh_transfermarkt }}
+        run: |
+          if [ -f data/src/tm.json ]; then cp data/src/tm.json /tmp/tm-backup.json; fi
+          rm -f data/src/tm.json
+          node tools/fetch-tm-teams.js data/src club,men || true
+          COUNT=$(node -e "try{const o=require('./data/src/tm.json');console.log(Object.values(o).filter(v=>v&&v.value!=null).length)}catch(e){console.log(0)}")
+          echo "Transfermarkt values fetched: $COUNT"
+          if [ "$COUNT" -lt 400 ] && [ -f /tmp/tm-backup.json ]; then
+            echo "Too few values (Transfermarkt may be blocking this runner) - restoring the previous values."
+            cp /tmp/tm-backup.json data/src/tm.json
+          fi
+
+      - name: Count Transfermarkt values (for cache)
+        id: tmcount
+        if: ${{ !cancelled() }}
+        run: |
+          COUNT=$(node -e "try{const o=require('./data/src/tm.json');console.log(Object.values(o).filter(v=>v&&v.value!=null).length)}catch(e){console.log(0)}")
+          echo "Transfermarkt values available: $COUNT"
+          echo "count=$COUNT" >> "$GITHUB_OUTPUT"
+
+      - name: Save Transfermarkt values to cache
+        if: ${{ !cancelled() && steps.tmcount.outputs.count >= 400 }}
+        uses: actions/cache/save@v4
+        with:
+          path: data/src/tm.json
+          key: teams-tm-${{ github.run_id }}
+
+      - name: Build team data
+        run: node tools/build-teams.js data/src
+
+      - name: Regenerate cross-site link maps
+        run: node tools/gen-links.js
+
+      - name: Build site
+        run: node tools/build.js
+
+      - name: Smoke test
+        run: npm test
+
+      - name: Commit and push if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html src/data/teams.js src/data/starslink.js src/data/rivallink.js
+          if git diff --cached --quiet; then
+            echo "No changes this month."
+          else
+            git commit -m "Monthly data refresh ($(date -u +%Y-%m))"
+            git push
+          fi
