@@ -121,7 +121,7 @@ const CLUBS = [
   ['Gor Mahia F.C.', 'Kenya'], ['Simba S.C.', 'Tanzania'], ['Young Africans S.C.', 'Tanzania'],
   ['TP Mazembe', 'DR Congo'], ['ASEC Mimosas', 'Ivory Coast'],
   ['Petro Atlético', 'Angola'], ['ZESCO United F.C.', 'Zambia'],
-  ['Al-Hilal Club (Omdurman)', 'Sudan'], ['Al-Merrikh SC', 'Sudan']
+  ['Al-Hilal Club (Omdurman)', 'Sudan'], ['Al-Merrikh SC', 'Sudan'], ['Gold Coast United FC', 'Australia']
 ];
 
 module.exports = { CLUBS };

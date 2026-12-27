@@ -37,6 +37,13 @@ module.exports = {
   // Hand-checked from the club's records article / official site: Barreto is the all-time
   // top scorer (228). The "Notable players" section lists the 1911 shield team in prose,
   // which the parser mis-read as competitions ("IFA Shield", "Pyramid", ...).
+  // The revived club's article has no honours section; 2010-11 A-League champions,
+  // and Shane Smeltz is its all-time top scorer (28) per the article's own table.
+  'Gold Coast United FC': {
+    trophies: [{ n: 'A-League Championship', c: 1, k: 'league', y: ['2010-11'] }],
+    recGoals: { n: 'Shane Smeltz', v: 28 },
+    goalsTop: [{ n: 'Shane Smeltz', v: 28 }, { n: 'Bruce Djite', v: 10 }, { n: 'James Brown', v: 9 }]
+  },
   'Mohun Bagan Super Giant': {
     greatest: ['Jose Ramirez Barreto', 'Chuni Goswami', 'Sailen Manna', 'Bhaichung Bhutia', 'Mohammed Salim', 'P. K. Banerjee', 'Tulsidas Balaram', 'Syed Nayeemuddin', 'Shibdas Bhaduri', 'Sudhir Kumar Chatterjee'],
     recGoals: { n: 'Jose Ramirez Barreto', v: 228 },

@@ -69,7 +69,7 @@ const parseV = (txt, k) => {
     if (t.rg && (!t.gt || t.gt.length < 1 || t.gt[0][1] !== t.rg[1])) bad.push(t.n + ': record goals inconsistent');
   });
   check(bad.length === 0, 'the data is consistent: ids, types, wiki links, trophy sums, record holders' + (bad.length ? ' — ' + bad.slice(0, 6).join('; ') : ''));
-  check(TEAMS.length === TEAM_META.total && TEAM_META.total === 733, 'all 733 teams are in the data');
+  check(TEAMS.length === TEAM_META.total && TEAM_META.total === 734, 'all 734 teams are in the data');
   const junk = TEAMS.flatMap(t => t.tr.filter(x => /\{\{/.test(x[0]) || /^(Winners|Champions|Runners-up)$/i.test(x[0].trim())).map(x => t.n + ': ' + x[0]));
   check(junk.length === 0, 'no junk trophy names' + (junk.length ? ' — ' + junk.slice(0, 5).join('; ') : ''));
 
@@ -204,7 +204,7 @@ const parseV = (txt, k) => {
   // ---------------------------------------------------------- about + overall
   await page.click('.tabs a[data-tab="about"]');
   await page.waitForTimeout(60);
-  check(/733/.test(await page.textContent('#coverage')), 'the about page states the coverage numbers');
+  check(/734/.test(await page.textContent('#coverage')), 'the about page states the coverage numbers');
   check(errors.length === 0, 'no console or page errors' + (errors.length ? ': ' + errors.slice(0, 4).join(' | ') : ''));
   check(external.length === 0, 'no requests to other servers' + (external.length ? ': ' + external.join(' | ') : ''));
 

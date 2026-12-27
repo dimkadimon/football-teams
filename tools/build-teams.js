@@ -427,7 +427,7 @@ function recordLists(text) {
   const apps = new Map(), goals = new Map();
   const put = (map, name, v) => {
     const n = tidyName(cleanFull(String(name || '')));
-    if (!n || !v || v < 1 || v > 3000 || n.length < 3 || /\d/.test(n) || /^(player|name|total|club|team|season|year)$/i.test(n)) return;
+    if (!n || !v || v < 1 || v > 3000 || n.length < 3 || /\d/.test(n) || /[=<>]/.test(n) || /^(player|name|total|club|team|season|year)$/i.test(n) || /^(top|most|record)\s+(goalscorers?|scorers?|appearances|apps|matches)\b/i.test(n)) return;
     const k = normKey(n);
     if (!map.has(k) || v > map.get(k).v) map.set(k, { n, v });
   };
@@ -642,6 +642,15 @@ function rivalCandidates(text) {
   return out.slice(0, 30);
 }
 
+const NONPERSON = /\b(cup|shield|league|championship|division|tournament|award|medals?|trophy|boot|soccer|football|academy|school|university|youth|goalkeeper|goalkeepers|defender|midfielder|forward|striker|half|final|winner|winners)\b/i;
+function looksLikePerson(disp) {
+  if (NONPERSON.test(disp)) return false;
+  const toks = disp.split(/\s+/).filter(Boolean);
+  if (toks.length < 2) return false;
+  const particles = ['de', 'del', 'van', 'von', 'der', 'den', 'ter', 'di', 'da', 'do', 'dos', 'das', 'bin', 'al', 'le', 'la', 'du', 'zu', 'zum'];
+  return toks.every(tok => particles.includes(tok.toLowerCase()) || /^[A-ZÀ-Þ]/.test(tok));
+}
+
 function notablePlayers(text) {
   const sec = section(text, '(?:Notable players|Club legends|Legendary players|Famous players|Notable former players)');
   if (!sec) return [];
@@ -651,6 +660,7 @@ function notablePlayers(text) {
     const disp = cleanFull(m[2] || m[3] || '');
     const target = m[1] || m[3] || '';
     if (!disp || disp.length < 3 || /\d/.test(disp)) continue;
+    if (!looksLikePerson(disp)) continue;
     if (/national football team|league|cup|list of/i.test(target)) continue;
     const k = normKey(disp);
     if (seen.has(k)) continue; seen.add(k);
@@ -833,7 +843,7 @@ function main() {
     if (bigLoss && !(bigLoss.opp && String(bigLoss.opp).trim())) bigLoss = null;
 
     const greatest = [];
-    const addGreat = n => { const t = tidyName(n || ''); if (t.length < 3 || /\d{4}/.test(t)) return; const k = normKey(t); if (!greatest.some(x => normKey(x) === k)) greatest.push(t); };
+    const addGreat = n => { const t = tidyName(n || ''); if (t.length < 3 || /\d{4}/.test(t) || !/[A-ZÀ-Þ]/.test(t) || NONPERSON.test(t) || /[=<>]/.test(t) || /^(top|most|record)\b/i.test(t)) return; const k = normKey(t); if (!greatest.some(x => normKey(x) === k)) greatest.push(t); };
     (ov.greatest || []).forEach(addGreat);
     appsTop.slice(0, 3).forEach(x => addGreat(x.n));
     goalsTop.slice(0, 3).forEach(x => addGreat(x.n));
@@ -928,6 +938,7 @@ function main() {
     teams.push(t);
     if (!founded) problems.push(name + ': no founding year');
     if (!trophies.length) problems.push(name + ': no honours parsed');
+    if (!countryCode) problems.push(name + ': no country code (no flag)');
   });
 
   // resolve rivals to team ids
@@ -949,7 +960,13 @@ function main() {
       if (!target) { const cand = teams.find(x => x.ty === t.ty && normKey(x.n) && normKey(c.n).includes(normKey(x.n))) || teams.find(x => normKey(x.n) && normKey(c.n).includes(normKey(x.n))); if (cand && normKey(cand.n).length >= 4) target = cand; }
       if (target && target.id !== t.id && target.ty === t.ty && !seen.has(target.id)) {
         seen.add(target.id);
-        out.push({ id: target.id, n: target.n, note: c.note || '' });
+        let rnote = c.note || '';
+        if (target.ty !== 'club' && rnote) {
+          const nk = normKey(rnote), tk = normKey(target.n);
+          const ntoks = nk.split(' ').filter(Boolean), ttoks = tk.split(' ').filter(Boolean);
+          if (nk === tk || (ntoks.length && ntoks.every(w => ttoks.includes(w)))) rnote = '';
+        }
+        out.push({ id: target.id, n: target.n, note: rnote });
       } else if (!target && t.ty === 'club' && normKey(c.n) !== normKey(t.n) && !/rivalr|derby|bitter|supporters/i.test(c.n) && !seen.has('x' + normKey(c.n)) && (c.manual || /national (?:football|soccer) team/i.test(c.t || '') || /\bF\.C\.|\bFC\b/.test(c.t || '') || /\b(Club|United|City|Rovers|Athletic)\b/.test(c.t || ''))) {
         seen.add('x' + normKey(c.n));
         if (c.n && c.n.length >= 3 && !/^\d+$/.test(c.n)) out.push({ id: null, n: c.n.slice(0, 60), note: c.note || '' });
