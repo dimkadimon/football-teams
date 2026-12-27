@@ -29,16 +29,21 @@ jobs:
   refresh:
     runs-on: ubuntu-latest
     timeout-minutes: 240
+    defaults:
+      run:
+        working-directory: football-teams
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: football-teams
       - uses: actions/checkout@v4
         with:
           repository: dimkadimon/Football-Stars
-          path: ../football-stats
+          path: football-stats
       - uses: actions/checkout@v4
         with:
           repository: dimkadimon/football-rivalries
-          path: ../football-rivalries
+          path: football-rivalries
 
       - uses: actions/setup-node@v4
         with:
@@ -47,7 +52,7 @@ jobs:
       - name: Restore last good Transfermarkt values
         uses: actions/cache/restore@v4
         with:
-          path: data/src/tm.json
+          path: football-teams/data/src/tm.json
           key: teams-tm-${{ github.run_id }}
           restore-keys: |
             teams-tm-
@@ -86,7 +91,7 @@ jobs:
         if: ${{ !cancelled() && steps.tmcount.outputs.count >= 400 }}
         uses: actions/cache/save@v4
         with:
-          path: data/src/tm.json
+          path: football-teams/data/src/tm.json
           key: teams-tm-${{ github.run_id }}
 
       - name: Build team data
