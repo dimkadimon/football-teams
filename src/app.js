@@ -242,15 +242,25 @@ function teamCard(t) {
   if (t.nick) html += '<p class="note">Nicknamed <b>' + esc(t.nick) + '</b>.</p>';
 
   if (t.tr.length) {
-    html += '<h3>Trophy cabinet <span class="h3sub">' + nf(t.tt) + ' major honours — click a competition for the years</span></h3><div class="trophies">' +
-      t.tr.map((x, i) => {
-        const name = esc(x[0]), c = esc(nf(x[1]));
-        if (x[2] && x[2].length) {
-          return '<div class="trow"><button type="button" class="trophy" data-trow="' + i + '" aria-expanded="false"><b>' + c + '</b><span>' + name + '</span><i class="chev">▸</i></button>' +
-            '<div class="tyears" id="ty-' + i + '" hidden>' + x[2].map(y => '<span>' + esc(y) + '</span>').join('') + '</div></div>';
-        }
-        return '<div class="trow"><div class="trophy"><b>' + c + '</b><span>' + name + '</span></div></div>';
-      }).join('') + '</div>';
+    const rowHtml = (x, i) => {
+      const name = esc(x[0]), c = esc(nf(x[1]));
+      if (x[2] && x[2].length) {
+        return '<div class="trow"><button type="button" class="trophy" data-trow="' + i + '" aria-expanded="false"><b>' + c + '</b><span>' + name + '</span><i class="chev">▸</i></button>' +
+          '<div class="tyears" id="ty-' + i + '" hidden>' + x[2].map(y => '<span>' + esc(y) + '</span>').join('') + '</div></div>';
+      }
+      return '<div class="trow"><div class="trophy"><b>' + c + '</b><span>' + name + '</span></div></div>';
+    };
+    const SECS = t.ty === 'club'
+      ? [['d', 'Country titles'], ['c', 'Continental titles'], ['w', 'World titles']]
+      : [['d', 'Other titles'], ['c', 'Continental titles'], ['w', 'World titles']];
+    let thtml = '<h3>Trophy cabinet <span class="h3sub">' + nf(t.tt) + ' major honours — click a competition for the years</span></h3>';
+    for (const [code, label] of SECS) {
+      const rows = t.tr.map((x, i) => [x, i]).filter(([x]) => (x[3] || 'd') === code);
+      if (!rows.length) continue;
+      const sub = rows.reduce((a, [x]) => a + x[1], 0);
+      thtml += '<div class="tsec-h">' + label + ' <span class="h3sub">' + nf(sub) + '</span></div><div class="trophies">' + rows.map(([x, i]) => rowHtml(x, i)).join('') + '</div>';
+    }
+    html += thtml;
   } else {
     html += '<h3>Trophy cabinet</h3><p class="count" style="margin:0">No major honours are listed for this team in its article.</p>';
   }

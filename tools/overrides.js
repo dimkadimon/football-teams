@@ -34,6 +34,10 @@ module.exports = {
   "Australia men's national soccer team": {
     rivals: [{ n: 'New Zealand', note: 'Trans-Tasman' }, { n: 'Japan' }, { n: 'Korea Republic' }]
   },
+  // Argentina's defining rivalries only: England, Germany and Brazil.
+  "Argentina national football team": {
+    rivals: [{ n: 'England' }, { n: 'Germany' }, { n: 'Brazil', note: 'Superclásico de las Américas' }]
+  },
   // Hand-checked from the club's records article / official site: Barreto is the all-time
   // top scorer (228). The "Notable players" section lists the 1911 shield team in prose,
   // which the parser mis-read as competitions ("IFA Shield", "Pyramid", ...).

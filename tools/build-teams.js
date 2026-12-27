@@ -20,6 +20,7 @@ const NAMES = COUNTRIES.NAMES || {};
 const OVERRIDES = require('./overrides.js');
 let NTPLAYERS = {}; try { NTPLAYERS = require('./nt-players.js'); } catch (e) { NTPLAYERS = {}; }
 let CLUBREC = {}; try { CLUBREC = require('./club-records.js'); } catch (e) { CLUBREC = {}; }
+let RIVALPAIRS = null; try { RIVALPAIRS = require('./rival-pairs.js'); } catch (e) { RIVALPAIRS = null; }
 
 const NOW = new Date().toISOString().slice(0, 10);
 const CODE2NAME = {};
@@ -248,13 +249,15 @@ function seasonTokens(s) {
 const isLeagueCupComp = c => /league cup|copa de la liga|efl cup|coppa.*league|ligapokal/i.test(c);
 function isLeagueComp(c) {
   if (isLeagueCupComp(c)) return false;
+  if (/super\s*cup|supercup/i.test(c)) return false;   // super cups are not league titles (e.g. Football League Super Cup)
   if (/^(?:the\s+)?(second|third)\s+(?:division|tier)/i.test(c)) return false;
   return /\bleague\b|first division|la liga|primera|bundesliga|serie a|eredivisie|primeira|premiership|superliga|super league|allsvenskan|eliteserien|veikkausliiga|ekstraklasa|liga mx|brasileir|major league soccer|\bmls\b|a-league|j1 league|k league|super lig|ligue 1|pro league/i.test(c);
 }
 function clubTrophyKind(c) {
   if (/youth|reserve|under-\d|\bu-?\d{1,2}\b|juvenil|infantil|b team|second[- ](?:division|tier)|third[- ](?:division|tier)|fourth[- ](?:division|tier)|segunda|serie b|ligue 2|championship play|efl trophy|^\d\.\s*(?:bundesliga|division|liga|tier)/i.test(c)) return 'skip';
+  if (/lancashire league|southern (?:football )?league|western league division|northern league$|japanese regional football champions league/i.test(c)) return 'skip';   // minor leagues don't count as major honours
   if (/world cup|intercontinental/i.test(c) && /club|intercontinental/i.test(c)) return 'world';
-  if (/champions league|european cup|copa libertadores|europa league|uefa cup|cup winners|copa sudamericana|recopa|caf champions|caf cup|caf confederation|afc champions|asian club|afc cup|concacaf champions|concacaf league|ofc champions|uefa conference|fairs cup|uefa super cup|caf super cup/i.test(c)) return 'continental';
+  if (/champions league|european cup|copa libertadores|europa league|uefa cup|cup winners|copa sudamericana|recopa|caf champions|caf cup|caf confederation|afc champions|asian club|afc cup|concacaf champions|concacaf league|ofc champions|uefa conference|fairs cup|uefa super cup|caf super cup|latin cup|ibero-?american cup/i.test(c)) return 'continental';
   if (isLeagueComp(c)) return 'league';
   return 'domestic';
 }
@@ -944,7 +947,7 @@ function main() {
       tt, lt: isClub ? sumKind('league') : null,
       ct: isClub ? sumKind('continental') : sumKind('continental'),
       wt: sumKind('world'),
-      tr: trophies.map(x => x.y ? [x.n, x.c, x.y] : [x.n, x.c]),
+      tr: trophies.map(x => [x.n, x.c, x.y || null, x.k === 'world' ? 'w' : x.k === 'continental' ? 'c' : 'd']),
       ra: appsTop[0] ? [appsTop[0].n, appsTop[0].v] : null,
       rg: appsTop.length || goalsTop.length ? (goalsTop[0] ? [goalsTop[0].n, goalsTop[0].v] : null) : null,
       at: appsTop.map(x => [x.n, x.v]),
@@ -963,8 +966,15 @@ function main() {
     };
     if (!t.fn) delete t.fn;
     if (!t.nick) t.nick = null;
-    delete t._rvCands; t._rv = rivalCands;
-    if (ov.rivals) t._rv = ov.rivals.map(n => ({ n: typeof n === 'string' ? n : n.n, note: typeof n === 'string' ? '' : (n.note || ''), manual: true }));
+    delete t._rvCands;
+    if (ov.rivals) {
+      t._rv = ov.rivals.map(n => ({ n: typeof n === 'string' ? n : n.n, note: typeof n === 'string' ? '' : (n.note || ''), manual: true }));
+    } else {
+      // Union in the rivalry pairs harvested from Football Rivalries (the first site).
+      const pairMap = RIVALPAIRS ? (t.ty === 'club' ? RIVALPAIRS.clubs : (t.ty === 'men' ? RIVALPAIRS.men : null)) : null;
+      const pairCands = (pairMap && pairMap[normKey(t.n)] || []).map(x => ({ n: x[0], t: x[0], note: x[1] || '', extra: true }));
+      t._rv = [...rivalCands, ...pairCands];
+    }
     if (!t.col) delete t.col;
     if (!t.tm) delete t.tm;
     if (!t.svd) delete t.svd;

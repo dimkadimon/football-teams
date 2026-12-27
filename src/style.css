@@ -195,6 +195,8 @@ select { background: var(--card); border: 1px solid var(--line2); border-radius:
 .tag { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 4px 9px; font-size: 13px; }
 .tag.dec { border-color: rgba(198, 244, 50, .45); color: var(--accent); }
 .trophies { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 6px; align-items: start; }
+.tsec-h { margin: 16px 0 7px; font-size: 12.5px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); font-weight: 750; }
+.tsec-h .h3sub { text-transform: none; letter-spacing: 0; }
 .trow { min-width: 0; }
 .trophy { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 7px 11px; font-size: 13.5px; }
 button.trophy:hover { border-color: var(--accent2); }
