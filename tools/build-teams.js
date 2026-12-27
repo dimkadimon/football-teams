@@ -19,6 +19,7 @@ const COUNTRIES = require('./countries.js');
 const NAMES = COUNTRIES.NAMES || {};
 const OVERRIDES = require('./overrides.js');
 let NTPLAYERS = {}; try { NTPLAYERS = require('./nt-players.js'); } catch (e) { NTPLAYERS = {}; }
+let CLUBREC = {}; try { CLUBREC = require('./club-records.js'); } catch (e) { CLUBREC = {}; }
 
 const NOW = new Date().toISOString().slice(0, 10);
 const CODE2NAME = {};
@@ -529,13 +530,31 @@ function cleanPlayerName(raw) {
 }
 
 function squadOf(text) {
-  const m = /^===+\s*Current squad\s*===+\s*$/mi.exec(text) || /^==+\s*Players\s*==+[\s\S]*?Current squad/mi.exec(text) && /^===+\s*Current squad\s*===+\s*$/mi.exec(text);
-  if (!m) return [];
-  let rest = text.slice(m.index + m[0].length);
-  const nxt = /^===+/m.exec(rest);
-  if (nxt) rest = rest.slice(0, nxt.index);
+  // Locate the squad section by heading. Headings vary ("Current squad",
+  // "First-team squad", "First-team", "Current roster", ...) and may carry
+  // anchor spans, HTML comments or templates, so match whole heading lines
+  // (equal '=' runs either side) and test the cleaned title. Fallbacks: any
+  // squad/roster heading whose section holds player blocks, else the heading
+  // just above the first {{Fs player}}-style block. The section ends at the
+  // next heading of the same or higher level.
+  const heads = [];
+  const hre = /^(=+)([^\n]*?)\1[^\n]*$/gm; let hm;
+  while ((hm = hre.exec(text))) {
+    const ttl = cleanFull(hm[2].replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]*>/g, ' '));
+    heads.push({ at: hm.index, end: hm.index + hm[0].length, lvl: hm[1].length, ttl });
+  }
+  const WANT = /(current squad|senior squad|current roster|first[- ]team(?: squad| roster)?$|^squad$)/i;
+  let hi = heads.findIndex(h => WANT.test(h.ttl));
+  if (hi < 0) hi = heads.findIndex(h => /squad|roster/i.test(h.ttl) && !/statistic|number|salaries/i.test(h.ttl) && /fs player|nat\s+fs\s|football squad player/i.test(text.slice(h.end, h.end + 8000)));
+  if (hi < 0) {
+    const fm = /fs player|nat\s+fs\s|football squad player/i.exec(text);
+    if (fm) { for (let i = heads.length - 1; i >= 0; i--) if (heads[i].end <= fm.index) { hi = i; break; } }
+  }
+  if (hi < 0) return [];
+  let rest = text.slice(heads[hi].end);
+  for (let i = hi + 1; i < heads.length; i++) if (heads[i].lvl <= heads[hi].lvl) { rest = text.slice(heads[hi].end, heads[i].at); break; }
   const out = [];
-  const re = /\{\{\s*(?:nat\s+fs(?:\s+g)?\s+player|fs player)\b/gi; let mm;
+  const re = /\{\{\s*(?:nat\s+fs(?:\s+g)?\s+player|fs player|football squad player)\b/gi; let mm;
   while ((mm = re.exec(rest))) {
     const tpl = templateAt(rest, mm.index);
     re.lastIndex = mm.index + tpl.length;
@@ -554,7 +573,7 @@ function squadOf(text) {
     if (o.nat && !/^[A-Z]+$/.test(o.nat)) delete o.nat;
     out.push(o);
   }
-  if (out.length) return out.slice(0, 35);
+  if (out.length >= 5) return out.slice(0, 35);
   for (const t of tables(rest)) {
     const rows = tableRows(t);
     if (rows.length < 3) continue;
@@ -574,7 +593,9 @@ function squadOf(text) {
     }
     if (out.length) break;
   }
-  return out;
+  // A stub of a handful of names (e.g. an "other players under contract" list
+  // while the real squad is transcluded) is worse than no squad at all.
+  return out.length >= 5 ? out : [];
 }
 
 function managersOf(text) {
@@ -808,6 +829,22 @@ function main() {
     if (ov.recGoals) goalsTop = [ov.recGoals, ...goalsTop.filter(x => normKey(x.n) !== normKey(ov.recGoals.n))];
     appsTop = appsTop.sort((a, b) => b.v - a.v).slice(0, 10);
     goalsTop = goalsTop.sort((a, b) => b.v - a.v).slice(0, 10);
+    // Clubs whose own article does not publish all-time leaderboards: merge in the
+    // lists distilled from their records-and-statistics articles (tools/club-records.js).
+    if (isClub && CLUBREC) {
+      const crec = CLUBREC[reqTitle] || CLUBREC[actual] || null;
+      if (crec) {
+        const mg = (list, extra) => {
+          const map = new Map();
+          const put = (n, v) => { const t2 = tidyName(String(n || '')); if (!t2 || !v || v < 1) return; const k = normKey(t2); const cur = map.get(k); if (!cur || v > cur.v) map.set(k, { n: cur ? cur.n : t2, v }); };
+          (extra || []).forEach(x => put(x[0], x[1]));
+          (list || []).forEach(x => put(x.n, x.v));
+          return [...map.values()].sort((a, b) => b.v - a.v).slice(0, 10);
+        };
+        if (crec.apps && crec.apps.length) appsTop = mg(appsTop, crec.apps);
+        if (crec.goals && crec.goals.length) goalsTop = mg(goalsTop, crec.goals);
+      }
+    }
     // Men's national teams: top up the caps/goals leaderboards from Football-Stars
     // (player im/ig totals) where the article gives only the single record holder.
     let ntStars = [];
@@ -951,6 +988,10 @@ function main() {
     const t = teams.find(x => x.wiki.endsWith(encodeURI((pg.title || reqTitle).replace(/ /g, '_'))));
     if (t) byTitleNorm.set(normKey(pg.title || reqTitle), t);
   });
+  // Country codes for well-known cross-border unresolved rivals (normKey -> code),
+  // and linked phrases that are not teams at all and must never appear as rivals.
+  const RIVAL_CC = { 'cambridge united': 'ENG', 'guangzhou evergrande': 'CHN', 'kairat': 'KAZ', 'alga': 'KGZ', 'oldham athletic': 'ENG', 'st gallen': 'SUI', 'st pauli': 'GER', 'wacker innsbruck': 'AUT' };
+  const RIVAL_DROP = new Set(['athletic', 'cheerleaders', 'city of edinburgh council', 'city of light', 'english style', 'former usl team', 'ideal', 'leicester forest', 'main rival', 'most hated rivals', 'new york', 'paris fc women', 'prominence of agriculture in east anglia', 'spygate controversy', 'the athletic', 'the big blue', 'united']);
   const FIX = { 'barcelona': 'FC Barcelona', 'real madrid': 'Real Madrid CF', 'atlético madrid': 'Atlético Madrid', 'manchester united': 'Manchester United F.C.', 'manchester city': 'Manchester City F.C.', 'bayern munich': 'FC Bayern Munich', 'inter': 'Inter Milan', 'milan': 'AC Milan' };
   teams.forEach(t => {
     const out = [], seen = new Set();
@@ -969,7 +1010,13 @@ function main() {
         out.push({ id: target.id, n: target.n, note: rnote });
       } else if (!target && t.ty === 'club' && normKey(c.n) !== normKey(t.n) && !/rivalr|derby|bitter|supporters/i.test(c.n) && !seen.has('x' + normKey(c.n)) && (c.manual || /national (?:football|soccer) team/i.test(c.t || '') || /\bF\.C\.|\bFC\b/.test(c.t || '') || /\b(Club|United|City|Rovers|Athletic)\b/.test(c.t || ''))) {
         seen.add('x' + normKey(c.n));
-        if (c.n && c.n.length >= 3 && !/^\d+$/.test(c.n)) out.push({ id: null, n: c.n.slice(0, 60), note: c.note || '' });
+        // Unresolved rivals (real clubs outside the dataset) still show — but only
+        // plausible team names, and always with a flag: cross-border ones get their
+        // real country code, the rest share the source team's country.
+        const nk = normKey(c.n);
+        const junk = RIVAL_DROP.has(nk) || /^[a-zà-ÿ]/.test(c.n) || (/^\d/.test(c.n) && !/^1\.\s*fc/i.test(c.n)) || !/[A-Za-zÀ-Þ]/.test(c.n.replace(/FC|F\.C\./g, ''));
+        const fcc = RIVAL_CC[nk] || t.cc || '';
+        if (!junk && fcc && c.n && c.n.length >= 3 && !/^\d+$/.test(c.n)) out.push({ id: null, n: c.n.slice(0, 60), note: c.note || '', cc: fcc });
       }
       if (out.length >= 8) break;
     }

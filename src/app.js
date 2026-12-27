@@ -270,7 +270,8 @@ function teamCard(t) {
     html += '<h3>Greatest rivalries</h3>' + t.rv.map(r => {
       const other = r.id != null ? byId.get(r.id) : null;
       const showNote = r.note && !(other && other.ty !== 'club' && r.note.trim().toLowerCase() === other.n.trim().toLowerCase());
-      const inner = '<span class="rk2">' + (other && other.ty === 'club' ? flag(other.cc) : '') + '</span><span class="pn">' + esc(other ? other.n : r.n) + '</span>' +
+      const fcc = other ? (other.cc || '') : (r.cc || '');
+      const inner = '<span class="rk2">' + flag(fcc) + '</span><span class="pn">' + esc(other ? other.n : r.n) + '</span>' +
         (showNote ? '<span class="v" style="color:var(--muted);font-size:12px">' + esc(r.note) + '</span>' : '');
       return other
         ? '<button type="button" class="prow" data-open="' + other.id + '">' + inner + '</button>'
@@ -378,7 +379,7 @@ function radar(a, b) {
   return svg + '</svg>';
 }
 
-const cmpCat = t => t.ty === 'club' ? 'club' : 'nt';
+const cmpCat = t => t.ty; // 'club' | 'men' | 'women' — only like-with-like, never men's vs women's
 function renderCompare() {
   const a = byId.get(state.cmp[0]), b = byId.get(state.cmp[1]);
   $('#pickA').value = a ? a.n + (a.ty !== 'club' ? ' (' + TYPE[a.ty].short + ')' : '') : '';
@@ -388,7 +389,8 @@ function renderCompare() {
     return;
   }
   if (cmpCat(a) !== cmpCat(b)) {
-    $('#cmp').innerHTML = '<div class="card"><p class="count" style="margin:0">Compare two clubs, or two national teams — pick a ' + (a.ty === 'club' ? 'club' : 'national team') + ' to compare with ' + esc(a.n) + '.</p></div>';
+    const want = a.ty === 'club' ? 'club' : (a.ty === 'men' ? 'men’s national team' : 'women’s national team');
+    $('#cmp').innerHTML = '<div class="card"><p class="count" style="margin:0">Compare two clubs, or two men’s national teams, or two women’s national teams — pick a ' + want + ' to compare with ' + esc(a.n) + '.</p></div>';
     return;
   }
   let wa = 0, wb = 0;
@@ -511,15 +513,17 @@ function quizNew() {
   qz.tried.add(t.id);
   qz.team = t;
   const pool2 = quizCluesFor(t);
+  const contClue = t.cont ? 'From ' + t.cont + '.' : null;
   if (t.ty === 'club') {
     // No location clues for clubs (too easy) - lead with the top-scorer / won-a-final clues.
     const themed = pool2.filter(c => /record goalscorer|final in/.test(c));
     const rest = pool2.filter(c => !/record goalscorer|final in/.test(c));
-    qz.clues = [...shuffle(themed), ...shuffle(rest)].slice(0, 5);
+    qz.clues = [...shuffle(themed), ...shuffle(rest)].slice(0, contClue ? 3 : 5);
   } else {
-    const first = TYPE[t.ty].one + (t.cont ? ' from ' + t.cont : '') + '.';
-    qz.clues = [first, ...shuffle(pool2)].slice(0, 5);
+    const first = TYPE[t.ty].one + '.';
+    qz.clues = [first, ...shuffle(pool2)].slice(0, contClue ? 3 : 5);
   }
+  if (contClue) qz.clues.push(contClue); // the continent is always the very last clue
   if (!qz.clues.length) qz.clues = ['This team.'];
   qz.shown = 1; qz.done = false;
   const sameType = TEAMS.filter(x => x.ty === t.ty && x.id !== t.id);

@@ -1,6 +1,6 @@
 # Football Teams
 
-A single-file website of football **team** statistics. Rank 734 teams — 301 clubs and 433 men's and women's national teams — by trophies, league titles, continental titles, squad value, stadium capacity, record appearances or goals, biggest win, age or FIFA ranking. Open any team for its founding year, trophy cabinet with the years, record players, greatest players, biggest rivalries, biggest wins, managers and current squad. Put any two teams side by side, or guess a team from five clues.
+A single-file website of football **team** statistics. Rank 734 teams — 301 clubs and 433 men's and women's national teams — by trophies, league titles, continental titles, squad value, stadium capacity, record appearances or goals, biggest win, age or FIFA ranking. Open any team for its founding year, trophy cabinet with the years, record players, greatest players, biggest rivalries, biggest wins, managers and current squad. Put any two teams side by side, or guess a team from its clues (the continent always comes last).
 
 **Live site: <https://dimkadimon.github.io/football-teams/>**
 
@@ -23,14 +23,14 @@ The *How it works* page of the site explains where every number comes from, what
 |---|---|---|
 | Founded year, stadium, capacity, manager, league or confederation, nickname, colours | Wikipedia infoboxes | For national teams the "founded" year is the year of the first international, as the infobox gives it. |
 | Trophies won | Wikipedia honours lists | Major honours only: league titles, national cups, super cups and continental and world titles, as listed in each article (wikitables and bullet lists are both parsed). Lower-division, youth, reserve and friendly-tournament titles are left out, as are individual awards. The years won are shown where the article lists them. |
-| Record appearances and goals; greatest players | Wikipedia records sections and infoboxes | National teams nearly all have both, from their infoboxes. For clubs the records are only as complete as the club's article. A handful of the best-known clubs (Real Madrid, Barcelona, Roma) are hand-checked in `tools/overrides.js`. |
+| Record appearances and goals; greatest players | Wikipedia records sections and infoboxes | National teams nearly all have both, from their infoboxes. For clubs whose own article does not publish the lists, the all-time tables are distilled from their "records and statistics" articles into `tools/club-records.js` (17 major clubs, including Liverpool's Ian Callaghan, 857 appearances, and Ian Rush, 346 goals). A handful of the best-known clubs' headline figures (Real Madrid, Barcelona, Roma) are hand-checked in `tools/overrides.js`. |
 | Biggest wins and losses | Wikipedia infoboxes | The largest margin recorded there, with the opponent and year. |
 | Rivalries | The rivals section of each article | Resolved to the other team's card where that team is on the site. |
 | Managers list, current squad | Wikipedia managers tables and squad templates | The squad is the one named in the article at download time. |
 | FIFA ranking | The FIFA World Ranking data modules published on Wikipedia | Men's list of 25 November 2026, women's list of 7 December 2026. |
 | Squad value | Transfermarkt squad pages | The total market value of the current squad, with the snapshot date on the card, and a link to the Transfermarkt page. Transfermarkt lists no total for many smaller teams, and none for women's national teams, so those teams are left out of the squad-value ranking. |
 
-Coverage (26 December 2026): honours lists parsed for 455 of the 734 teams (11,302 major titles in all — the rest won no major honour, or the article does not give the list in readable form), founding years for 733, biggest wins for 426 (only where the opponent is named), record appearance-makers for 398 and record goalscorers for 454, rivals sections for 249, current squads for 577, recent managers lists for 171, stadium capacities for 285 and home stadiums for 564. National teams also carry their best World Cup result (128 teams that have qualified) and highest-ever FIFA ranking (412). The site's *How it works* page states the live numbers, computed from the data itself.
+Coverage (27 December 2026): honours lists parsed for 455 of the 734 teams (11,302 major titles in all — the rest won no major honour, or the article does not give the list in readable form), founding years for 733, biggest wins for 426 (only where the opponent is named), record appearance-makers for 414 and record goalscorers for 469, rivals sections for 249, current squads for 717, recent managers lists for 171, stadium capacities for 285 and home stadiums for 564. National teams also carry their best World Cup result (128 teams that have qualified) and highest-ever FIFA ranking (412). The site's *How it works* page states the live numbers, computed from the data itself.
 
 ## Rebuilding
 
