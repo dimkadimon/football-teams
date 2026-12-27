@@ -1259,7 +1259,7 @@ function teamCard(t) {
   if (t.bl) tiles.push(tile('Biggest loss', '<span style="font-size:16px">' + oppText(t.bl) + '</span>'));
   if (t.cap) tiles.push(tile('Stadium capacity', nf(t.cap), t.stad || ''));
   else if (t.stad) tiles.push(tile('Stadium', '<span style="font-size:16px">' + esc(t.stad) + '</span>'));
-  if (t.mgr) tiles.push(tile(t.ty === 'club' ? 'Head coach' : 'Head coach', '<span style="font-size:16px">' + esc(t.mgr) + '</span>'));
+  if (t.mgr) tiles.push(tile(t.ty === 'club' ? 'Head coach' : 'Head coach', '<span style="font-size:16px">' + plink(t.mgr) + '</span>'));
   if (t.fd) tiles.push(tile(t.ty === 'club' ? 'Founded' : 'First played', String(t.fd), t.fd && NOW_YEAR - t.fd > 1 ? (NOW_YEAR - t.fd) + ' years ago' : ''));
 
   let html = '<div class="tiles">' + tiles.join('') + '</div>';
@@ -1558,8 +1558,7 @@ function quizNew() {
     const rest = pool2.filter(c => !/record goalscorer|final in/.test(c));
     qz.clues = [...shuffle(themed), ...shuffle(rest)].slice(0, contClue ? 3 : 5);
   } else {
-    const first = TYPE[t.ty].one + '.';
-    qz.clues = [first, ...shuffle(pool2)].slice(0, contClue ? 3 : 5);
+    qz.clues = shuffle(pool2).slice(0, contClue ? 3 : 5);
   }
   if (contClue) qz.clues.push(contClue); // the continent is always the very last clue
   if (!qz.clues.length) qz.clues = ['This team.'];
@@ -1613,11 +1612,11 @@ function quizAnswer(i, btn) {
   } else {
     btn.classList.add('wrong'); btn.disabled = true;
     if (qz.shown >= qz.clues.length) {
-      quizFinish(0, 'No — that was ' + o.n + '.', false);
+      quizFinish(0, 'No.', false);
     } else {
       qz.shown++;
       $('#quiz-clues').innerHTML = qz.clues.slice(0, qz.shown).map(c => '<li>' + esc(c) + '</li>').join('');
-      $('#quiz-result').innerHTML = '<span class="bad">No — that is ' + esc(o.n) + '.</span> One more clue…';
+      $('#quiz-result').innerHTML = '<span class="bad">No</span>';
     }
   }
 }
