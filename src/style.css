@@ -345,8 +345,8 @@ button.prow:hover { background: rgba(255, 255, 255, .04); }
 .prow-wrap > button.prow { flex: 1; width: auto; }
 a.extlink { color: var(--muted); text-decoration: none; font-size: 13px; line-height: 1; padding: 7px 5px 0 2px; flex: none; }
 a.extlink:hover { color: var(--accent2); }
-a.plink { color: inherit; text-decoration: none; }
-a.plink:hover { color: var(--accent2); text-decoration: underline dotted; text-underline-offset: 3px; }
+a.plink { color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; }
+a.plink:hover { color: var(--accent2); text-decoration: underline solid; }
 .sqtable { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .sqtable th, .sqtable td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .sqtable th { color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: .5px; }
