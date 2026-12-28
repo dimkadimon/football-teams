@@ -171,6 +171,25 @@ const parseV = (txt, k) => {
   check(await page.$$eval('#cmp .rowline .val.win', e => e.length) > 0, 'winning stats are highlighted');
   check(/leads/.test(await page.textContent('#cmp .verdict')), 'compare gives a verdict');
 
+  const cmpText = await page.textContent('#cmp');
+  check(!/Record apps|Record goals/.test(cmpText), 'compare no longer includes record appearances or record goals');
+  check(/Year formed/.test(cmpText), 'compare labels the age row Year formed');
+  await page.evaluate(() => { history.replaceState(null, '', location.pathname); location.reload(); });   // clean load: no cmp in the URL, so the default pair applies
+  await page.waitForTimeout(300);
+  await page.goto(url + '#tab=compare');
+  await page.waitForSelector('#cmp .cmp-names');
+  const defNames = await page.$$eval('#cmp .cmp-names span', els => els.map(e => e.textContent.trim()));
+  check(defNames[0].startsWith('Real Madrid') && defNames[2].startsWith('Barcelona'), 'compare defaults to Real Madrid v Barcelona');
+  const spurs = byName('Tottenham Hotspur');
+  await page.goto(url + '#team=' + spurs.id);
+  await page.waitForSelector('#m-body .tile button.oppname');
+  const oppBtnText = await page.locator('#m-body .tile button.oppname').first().textContent();
+  check(/Sunderland/.test(oppBtnText), 'biggest-loss opponent is a clickable link (Sunderland)');
+  await page.locator('#m-body .tile button.oppname').first().click();
+  await page.waitForTimeout(150);
+  check((await page.textContent('#m-name')).includes('Sunderland'), 'clicking a biggest-loss opponent opens that team');
+  await page.click('#m-close');
+
   // compare via the pickers
   await page.fill('#pickA', 'Liverpool');
   await page.waitForTimeout(80);

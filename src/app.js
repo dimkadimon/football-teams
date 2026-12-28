@@ -41,15 +41,20 @@ const plink = name => {
   return id != null ? '<a class="plink" href="https://dimkadimon.github.io/Football-Stars/#player=' + id + '" target="_blank" rel="noopener" title="View on Football Stars">' + esc(name) + '</a>' : esc(name);
 };
 const TEAM_BY_NAME = new Map();
-TEAMS.filter(t => t.ty === 'club').concat(TEAMS).forEach(t => [t.n, t.fn || ''].forEach(nm => { const k = nm && key(nm); if (k && !TEAM_BY_NAME.has(k)) TEAM_BY_NAME.set(k, t.id); }));
+const nameVariants = t => {
+  const strip = s => s.replace(/\s*\([^)]*\)\s*$/, '').replace(/\s+(?:men's|women's)?\s*national football team$/i, '').replace(/\s+PR$/, '').trim();
+  return [t.n, t.fn, t.ty === 'club' ? null : t.co].flatMap(s => s ? [s, strip(s)] : []);
+};
+TEAMS.filter(t => t.ty === 'club').concat(TEAMS).forEach(t => nameVariants(t).forEach(nm => { const k = nm && key(nm); if (k && !TEAM_BY_NAME.has(k)) TEAM_BY_NAME.set(k, t.id); }));
 const TEAM_BY_CODE = new Map(TEAMS.filter(t => t.code).map(t => [String(t.code).toUpperCase(), t.id]));
+TEAMS.forEach(t => { if (t.ty !== 'club' && t.cc && !TEAM_BY_CODE.has(t.cc)) TEAM_BY_CODE.set(t.cc, t.id); });
 /* Biggest-result opponent: link the opponent name to its team card where we have the team. */
 const oppText = bw => {
   if (!bw) return '';
   const txt = esc(bw.text);
   const id = TEAM_BY_NAME.get(key(bw.opp)) ?? TEAM_BY_CODE.get(String(bw.opp).toUpperCase());
   if (id == null) return txt;
-  const btn = '<button type="button" class="linkish" style="font-size:inherit" data-open="' + id + '">' + esc(bw.opp) + '</button>';
+  const btn = '<button type="button" class="linkish oppname" style="font-size:inherit" data-open="' + id + '">' + esc(bw.opp) + '</button>';
   const needle = esc(bw.opp), at = txt.indexOf(needle);
   return at < 0 ? txt : txt.slice(0, at) + btn + txt.slice(at + needle.length);
 };
@@ -394,9 +399,7 @@ function radar(a, b) {
     { label: 'Trophies', va: a.tt || 0, vb: b.tt || 0, ok: true },
     { label: 'Continental', va: a.ct || 0, vb: b.ct || 0, ok: a.ct != null && b.ct != null },
     { label: 'Squad value', va: a.sv || 0, vb: b.sv || 0, ok: a.sv != null && b.sv != null },
-    { label: 'Stadium', va: a.cap || 0, vb: b.cap || 0, ok: !!a.cap && !!b.cap },
-    { label: 'Record apps', va: a.ra ? a.ra[1] : 0, vb: b.ra ? b.ra[1] : 0, ok: !!a.ra && !!b.ra },
-    { label: 'Record goals', va: a.rg ? a.rg[1] : 0, vb: b.rg ? b.rg[1] : 0, ok: !!a.rg && !!b.rg }
+    { label: 'Stadium', va: a.cap || 0, vb: b.cap || 0, ok: !!a.cap && !!b.cap }
   ].filter(x => x.ok);
   if (axes.length < 3) return '';
   const W = 520, H = 396, cx = 260, cy = 178, R = 112, n = axes.length;
@@ -438,7 +441,7 @@ function renderCompare() {
     return;
   }
   let wa = 0, wb = 0;
-  const rows = STATS.map(s => ({ s, va: s.get(a), vb: s.get(b) })).filter(r => r.va != null && r.vb != null);
+  const rows = STATS.map(s => ({ s, va: s.get(a), vb: s.get(b) })).filter(r => r.va != null && r.vb != null && r.s.k !== 'ra' && r.s.k !== 'rg');
   rows.forEach(r => { if (r.va != null && r.vb != null && r.va !== r.vb) { if (r.va > r.vb) wa++; else wb++; } });
   const side = (t, cls, color) => '<div class="cmp-side ' + cls + '"><span class="avatar lg" style="--c:' + color + ';color:' + textOn(color) + '">' + esc(avatarLabel(t)) + '</span><div><h3 style="color:' + color + '"><button type="button" class="linkish name" data-id="' + t.id + '">' + esc(t.n) + '</button></h3>' +
     '<div class="sub">' + flagName(t) + ' · ' + esc(TYPE[t.ty].one) + (t.fd ? ' · est. ' + t.fd : '') + '</div></div></div>';
@@ -453,7 +456,7 @@ function renderCompare() {
       const max = Math.max(r.va || 0, r.vb || 0) || 1;
       const ca = r.va == null ? '' : (r.vb == null || r.va > r.vb ? ' win wa' : (r.va < r.vb ? ' lose' : ''));
       const cb = r.vb == null ? '' : (r.va == null || r.vb > r.va ? ' win wb' : (r.vb < r.va ? ' lose' : ''));
-      return '<div class="rowline"><div class="val a' + ca + '">' + (r.va == null ? '–' : esc(r.s.tfmt(a))) + '</div><div class="mid">' + esc(r.s.label) + '</div><div class="val' + cb + '">' + (r.vb == null ? '–' : esc(r.s.tfmt(b))) + '</div></div>' +
+      return '<div class="rowline"><div class="val a' + ca + '">' + (r.va == null ? '–' : esc(r.s.tfmt(a))) + '</div><div class="mid">' + esc(r.s.k === 'age' ? 'Year formed' : r.s.label) + '</div><div class="val' + cb + '">' + (r.vb == null ? '–' : esc(r.s.tfmt(b))) + '</div></div>' +
         '<div class="rowline"><div class="bar a"><i style="width:' + (r.va == null ? 0 : 100 * r.va / max).toFixed(1) + '%;background:' + CMP_A + '"></i></div><div></div><div class="bar"><i style="width:' + (r.vb == null ? 0 : 100 * r.vb / max).toFixed(1) + '%;background:' + CMP_B + '"></i></div></div>';
     }).join('') + '</div>' +
     '<p class="count" style="margin:14px 0 0">Each row is scaled to the larger of the two values, and the winning value is shown in the winning team’s colour. Only statistics that both teams have available are compared.</p></div>';
@@ -844,6 +847,10 @@ function syncFromState() {
 
 /* ------------------------------------------------------------------ init */
 readHash();
+if (state.cmp[0] == null && state.cmp[1] == null) {
+  const dflA = TEAMS.find(t => t.n === 'Real Madrid'), dflB = TEAMS.find(t => t.n === 'Barcelona');
+  if (dflA && dflB) state.cmp = [dflA.id, dflB.id];
+}
 setup();
 syncFromState();
 if (state.team != null) openTeam(state.team, false);

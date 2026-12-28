@@ -307,7 +307,7 @@ function parseMatchField(raw, teamWords, isWin) {
   const before = t.slice(0, m.index).trim().split(/\s+/).filter(Boolean);
   const leftName = before.slice(-3).join(' ');
   const after = t.slice(m.index + m[0].length);
-  const rightName = (after.replace(/^\s*(?:v|vs\.?|against)\s*/i, '').split('(')[0].split(',')[0].split(';')[0].trim().split(/\s+/).filter(Boolean).slice(0, 4)).join(' ');
+  const rightName = (after.replace(/^\s*(?:versus|against|vs\.?|v)\s+/i, '').split('(')[0].split(',')[0].split(';')[0].trim().split(/\s+/).filter(Boolean).slice(0, 4)).join(' ');
   const ourLeft = teamWords.some(w => leftName.toLowerCase().includes(w));
   const gf = ourLeft ? a : b, ga = ourLeft ? b : a;
   const opp = ourLeft ? rightName : leftName.replace(new RegExp('^.*\\b(' + teamWords.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\b\\s*', 'i'), '').trim() || leftName;
@@ -315,7 +315,7 @@ function parseMatchField(raw, teamWords, isWin) {
   const year = yearIn(seg.slice(seg.search(/\(/) >= 0 ? seg.search(/\(/) : 0)) || yearIn(seg);
   if (isWin && gf < ga) return null;
   if (!isWin && gf > ga) return null;
-  const o = tidyName(opp).replace(/^(v|vs\.?|against)\s+/i, '');
+  const o = tidyName(opp).replace(/^(v|vs\.?|against)\s+/i, '').replace(/^(.+?)\.\s+(?:The|A|An|In|On|It|They|This|That|Their|His|Her|After|Before|During|Following|However|With|For)\b\b.*$/, '$1').replace(/\.+$/, '').trim();
   return { gf, ga, opp: o, year, text: gf + '-' + ga + ' v ' + o + (year ? ' (' + year + ')' : '') };
 }
 
@@ -602,7 +602,7 @@ function biggestFromRecords(text) {
     const ga = isWin ? Math.min(a, b) : Math.max(a, b);
     if (isWin && gf <= ga) return null;
     if (!isWin && gf >= ga) return null;
-    const opp = oppM ? oppM[1].trim() : '';
+    const opp = oppM ? oppM[1].trim().replace(/^(.+?)\.\s+(?:The|A|An|In|On|It|They|This|That|Their|His|Her|After|Before|During|Following|However|With|For)\b\b.*$/, '$1').replace(/\.+$/, '').trim() : '';
     return { gf, ga, opp, year, text: gf + '-' + ga + (opp ? ' v ' + opp : '') + (year ? ' (' + year + ')' : '') };
   };
   const win = find(/(?:biggest|record|largest|highest|heaviest)\s+(?:home\s+|away\s+|league\s+)?(?:win|victory)\b[^.]{0,60}/i, true)
